@@ -18,6 +18,18 @@ export const LADDER_PRIZE_PAYOUT_STATUS = {
 export type LadderPrizePayoutStatus =
   (typeof LADDER_PRIZE_PAYOUT_STATUS)[keyof typeof LADDER_PRIZE_PAYOUT_STATUS];
 
+export const LADDER_PRIZE_CASH_STATUS = {
+  /** All the cash paid so far has been sent to the player's bank. */
+  SENT: "sent",
+  /** Cash is due but the player has not added their bank details yet. */
+  AWAITING_ACCOUNT: "awaitingAccount",
+  /** The transfer failed; it is retried. */
+  FAILED: "failed",
+} as const;
+
+export type LadderPrizeCashStatus =
+  (typeof LADDER_PRIZE_CASH_STATUS)[keyof typeof LADDER_PRIZE_CASH_STATUS];
+
 export const LADDER_PRIZE_REVIEW_DECISION = {
   PAY: "pay",
   PAY_PART: "payPart",
@@ -62,6 +74,11 @@ export interface LadderPrizePayout {
   /** What has actually been paid to this player. */
   paid: LadderPrizeAmount;
   status: LadderPrizePayoutStatus;
+  /** Where the cash in `paid` stands; unset when no cash is due. */
+  cashStatus?: LadderPrizeCashStatus | null;
+  /** Cash actually transferred so far, and the transfers that sent it. */
+  cashSent?: number;
+  transferIds?: string[];
   /** Why the prize is held or kept, e.g. "Disqualified: 3 conduct strikes". */
   reason?: string | null;
   review?: LadderPrizeReview | null;
