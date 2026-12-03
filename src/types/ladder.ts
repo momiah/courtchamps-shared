@@ -92,6 +92,9 @@ export interface Ladder {
   /** Set when the ladder is cancelled, e.g. too few registrations. */
   cancelledAt?: Date;
   cancelledReason?: string;
+  /** A cancelled paid ladder whose entry fees are still to be refunded (by `settleLadderPayments`). */
+  entryRefundsDue?: boolean;
+  entryRefundsSettledAt?: Date | null;
   // Participants and teams live in the `ladderParticipants` / `ladderTeams`
   // subcollections under the ladder document, not embedded arrays, so a ladder
   // scales to thousands of players/teams without bloating the doc.
