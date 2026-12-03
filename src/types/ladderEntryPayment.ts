@@ -75,3 +75,6 @@ export const LADDER_TEAM_ENTRY_STATUS = {
 
 export type LadderTeamEntryStatus =
   (typeof LADDER_TEAM_ENTRY_STATUS)[keyof typeof LADDER_TEAM_ENTRY_STATUS];
+
+/** `data.action` on the notification asking a doubles partner to pay their share; opens the team entry screen. */
+export const LADDER_TEAM_ENTRY_NOTIFICATION_ACTION = "teamEntryPayment";
