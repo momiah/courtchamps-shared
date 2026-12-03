@@ -33,22 +33,45 @@ type Noun = "player" | "team";
 
 const days = (count: number) => `${count} day${count === 1 ? "" : "s"}`;
 
-/** The season timeline every How to Play guide shows, in order. */
+const registrationPhase = ({
+  noun,
+  isPaid,
+  startAtEntrants,
+}: {
+  noun: Noun;
+  isPaid: boolean;
+  startAtEntrants?: number;
+}): LadderSeasonPhaseCopy =>
+  startAtEntrants
+    ? {
+        key: LADDER_SEASON_PHASE.REGISTRATION_OPEN,
+        label: LADDER_STATUS_LABELS[LADDER_STATUS.REGISTRATION_OPEN],
+        length: `Until ${startAtEntrants} join`,
+        text: `Play starts as soon as ${startAtEntrants} ${noun}s have joined. There's no deadline: the ladder waits until it fills.`,
+      }
+    : {
+        key: LADDER_SEASON_PHASE.REGISTRATION_OPEN,
+        label: LADDER_STATUS_LABELS[LADDER_STATUS.REGISTRATION_OPEN],
+        length: `${LADDER_SEASON_START_DAYS} - ${days(LADDER_SEASON_START_DAYS + LADDER_SEASON_EXTENSION_DAYS)}`,
+        text: `Play starts once at least ${LADDER_MIN_ENTRANTS_TO_START} ${noun}s have joined. If there aren't enough after ${days(LADDER_SEASON_START_DAYS + LADDER_SEASON_EXTENSION_DAYS)}, the ladder is cancelled${isPaid ? " and entry fees refunded" : ""}.`,
+      };
+
+/**
+ * The season timeline every How to Play guide shows, in order. Pass
+ * startAtEntrants (getLadderEntrantsToStart) for a fill-up ladder.
+ */
 export const getLadderSeasonPhases = ({
   noun,
   playoffSpots,
   isPaid,
+  startAtEntrants,
 }: {
   noun: Noun;
   playoffSpots: number;
   isPaid: boolean;
+  startAtEntrants?: number;
 }): LadderSeasonPhaseCopy[] => [
-  {
-    key: LADDER_SEASON_PHASE.REGISTRATION_OPEN,
-    label: LADDER_STATUS_LABELS[LADDER_STATUS.REGISTRATION_OPEN],
-    length: `${LADDER_SEASON_START_DAYS} - ${days(LADDER_SEASON_START_DAYS + LADDER_SEASON_EXTENSION_DAYS)}`,
-    text: `Play starts once at least ${LADDER_MIN_ENTRANTS_TO_START} ${noun}s have joined. If there aren't enough after ${days(LADDER_SEASON_START_DAYS + LADDER_SEASON_EXTENSION_DAYS)}, the ladder is cancelled${isPaid ? " and entry fees refunded" : ""}.`,
-  },
+  registrationPhase({ noun, isPaid, startAtEntrants }),
   {
     key: LADDER_SEASON_PHASE.SEASON_STARTS,
     label: "Play Starts",
@@ -76,9 +99,21 @@ export const getLadderSeasonPhases = ({
   },
 ];
 
-/** The season start rules, for the Registration section of the ladder rules. */
-export const getLadderSeasonStartRules = (noun: Noun): string[] => [
-  `Matches open when the season starts, ${LADDER_SEASON_START_DAYS} days after registration opens, once ${LADDER_MIN_ENTRANTS_TO_START} ${noun}s have joined.`,
-  `If fewer have joined by then, the season start moves back ${LADDER_SEASON_EXTENSION_DAYS} days. If there are still too few, the ladder is cancelled and every entry fee is refunded in full.`,
-  `Registration stays open for the first ${LADDER_REGISTRATION_CLOSE_DAYS} days of the season.`,
-];
+/**
+ * The season start rules, for the Registration section of the ladder rules.
+ * Pass startAtEntrants (getLadderEntrantsToStart) for a fill-up ladder.
+ */
+export const getLadderSeasonStartRules = (
+  noun: Noun,
+  startAtEntrants?: number,
+): string[] =>
+  startAtEntrants
+    ? [
+        `Matches open as soon as ${startAtEntrants} ${noun}s have joined. There is no start date: the ladder waits until it fills.`,
+        `Registration stays open for the first ${LADDER_REGISTRATION_CLOSE_DAYS} days of the season.`,
+      ]
+    : [
+        `Matches open when the season starts, ${LADDER_SEASON_START_DAYS} days after registration opens, once ${LADDER_MIN_ENTRANTS_TO_START} ${noun}s have joined.`,
+        `If fewer have joined by then, the season start moves back ${LADDER_SEASON_EXTENSION_DAYS} days. If there are still too few, the ladder is cancelled and every entry fee is refunded in full.`,
+        `Registration stays open for the first ${LADDER_REGISTRATION_CLOSE_DAYS} days of the season.`,
+      ];

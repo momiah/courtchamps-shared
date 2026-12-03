@@ -3,12 +3,17 @@ import { LADDER_MIN_PLAYOFF_SIZE } from "../ladderPlayoffStructure";
 import {
   LADDER_MIN_ENTRANTS_TO_START,
   getLadderEntrantsNeededToStart,
+  getLadderEntrantsToStart,
   getLadderSeasonCancelledNotification,
   getLadderSeasonExtendedNotification,
   getLadderSeasonStartStep,
+  getLadderSeasonStartUpdate,
   getLadderSeasonStartedNotification,
+  isFillUpLadder,
+  isLadderSeasonStartDue,
   isLadderSeasonStarted,
 } from "../ladderSeasonStart";
+import { deriveLadderSeasonDates } from "../ladderDates";
 
 const NOW = new Date(2026, 2, 1, 12, 0).getTime();
 const HOUR_MS = 60 * 60 * 1000;
@@ -136,6 +141,67 @@ describe("season start notifications", () => {
       title: "Ladder cancelled",
       message:
         "London Singles has been cancelled because fewer than 128 players joined before the season start. If you paid an entry fee, it will be refunded to you in full.",
+    });
+  });
+});
+
+describe("fill-up ladders", () => {
+  const fillUp = (overrides = {}) =>
+    preSeason({
+      entryFee: 0,
+      startAtEntrants: 512,
+      seasonStartsAt: new Date(NOW + 30 * 24 * HOUR_MS),
+      ...overrides,
+    });
+
+  it("is a fill-up ladder only when free with a start target", () => {
+    expect(isFillUpLadder(fillUp())).toBe(true);
+    expect(isFillUpLadder(fillUp({ entryFee: 10 }))).toBe(false);
+    expect(isFillUpLadder(preSeason())).toBe(false);
+  });
+
+  it("needs its target, but never fewer than the smallest playoff", () => {
+    expect(getLadderEntrantsToStart(fillUp())).toBe(512);
+    expect(getLadderEntrantsToStart(fillUp({ startAtEntrants: 20 }))).toBe(
+      LADDER_MIN_ENTRANTS_TO_START,
+    );
+    expect(getLadderEntrantsToStart(preSeason())).toBe(LADDER_MIN_ENTRANTS_TO_START);
+    expect(getLadderEntrantsNeededToStart(500, fillUp())).toBe(12);
+  });
+
+  it("is due any time before it starts, whatever the date", () => {
+    expect(isLadderSeasonStartDue(fillUp(), NOW)).toBe(true);
+    expect(
+      isLadderSeasonStartDue(fillUp({ seasonStartedAt: new Date(NOW) }), NOW),
+    ).toBe(false);
+    expect(
+      isLadderSeasonStartDue(preSeason({ seasonStartsAt: new Date(NOW + HOUR_MS) }), NOW),
+    ).toBe(false);
+  });
+
+  it("starts as soon as the target joins, before its placeholder date", () => {
+    expect(getLadderSeasonStartStep(fillUp(), 512, NOW)).toBe("start");
+  });
+
+  it("keeps waiting with too few, never moving back or cancelling", () => {
+    expect(getLadderSeasonStartStep(fillUp(), 511, NOW)).toBe(null);
+    expect(
+      getLadderSeasonStartStep(
+        fillUp({ seasonStartsAt: new Date(NOW - 60 * 24 * HOUR_MS) }),
+        511,
+        NOW,
+      ),
+    ).toBe(null);
+  });
+
+  it("counts a fill-up ladder's season dates from the moment it starts", () => {
+    const now = new Date(NOW);
+    expect(getLadderSeasonStartUpdate(fillUp(), now)).toEqual({
+      seasonStartedAt: now,
+      ...deriveLadderSeasonDates(now),
+    });
+    expect(getLadderSeasonStartUpdate(preSeason(), now)).toEqual({
+      seasonStartedAt: now,
     });
   });
 });

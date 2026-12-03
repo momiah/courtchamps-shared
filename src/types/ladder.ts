@@ -63,6 +63,12 @@ export interface Ladder {
   minRank: number;
   maxPlayers: number;
   /**
+   * Free ladders only: the season starts as soon as this many entrants have
+   * joined, with no start date, and is never moved back or cancelled. Unset
+   * (and on paid ladders) the season starts on seasonStartsAt.
+   */
+  startAtEntrants?: number;
+  /**
    * Free ladders only: how far from the nearest of the ladder's courts a
    * player may be to join. Unset means LADDER_ELIGIBILITY_RADIUS_MILES.
    */
@@ -119,6 +125,7 @@ export type LadderInput = Pick<
   | "minRank"
   | "maxPlayers"
   | "eligibilityRadiusMiles"
+  | "startAtEntrants"
 >;
 
 /**
