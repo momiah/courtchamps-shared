@@ -3,6 +3,7 @@ import { calculatePlayerPerformance } from "./calculatePlayerPerformance";
 import type { Game, ScoreboardProfile, UserProfile } from "../types";
 
 import { roundLadderCp } from "./ladderCp";
+import { getLadderMatchBonuses } from "./ladderMatchBonuses";
 import { teamUserIds } from "./ladderMatchResult";
 
 type TeamLabel = "Team 1" | "Team 2";
@@ -17,6 +18,8 @@ export interface SinglesScoreInput {
   matchDecided: boolean;
   /** Which side won the match overall, or null when undecided. */
   matchWinnerSide: TeamLabel | null;
+  /** Award the long-distance and bounty bonuses (off for playoff matches). */
+  withBonuses?: boolean;
 }
 
 export interface SinglesScoreResult {
@@ -37,8 +40,33 @@ export const scoreSinglesLadderGame = ({
   users,
   matchDecided,
   matchWinnerSide,
+  withBonuses = false,
 }: SinglesScoreInput): SinglesScoreResult => {
-  calculatePlayerPerformance(game, participants, users, COMPETITION_TYPES.LADDER);
+  const opponentOf = (p: ScoreboardProfile) =>
+    participants.find((other) => other.userId !== p.userId);
+  const bonusesFor = (p: ScoreboardProfile) => {
+    const opponent = opponentOf(p);
+    return getLadderMatchBonuses({
+      homeCourt: p.homeCourt,
+      opponentHomeCourt: opponent?.homeCourt,
+      opponentMatchResultLog: opponent?.matchResultLog,
+    });
+  };
+
+  calculatePlayerPerformance(
+    game,
+    participants,
+    users,
+    COMPETITION_TYPES.LADDER,
+    withBonuses
+      ? {
+          distanceMultiplierFor: (userId) => {
+            const p = participants.find((x) => x.userId === userId);
+            return p ? bonusesFor(p).distanceMultiplier : 1;
+          },
+        }
+      : {},
+  );
   participants.forEach((p) => {
     p.competitionXP = roundLadderCp(
       Math.max(0, (p.competitionXP ?? 0) + (p.prevGameXP ?? 0)),
@@ -48,6 +76,22 @@ export const scoreSinglesLadderGame = ({
   let matchCompleted = false;
   if (matchDecided && matchWinnerSide) {
     const winnerIds = teamUserIds(game, matchWinnerSide);
+    if (withBonuses) {
+      participants
+        .filter((p) => p.userId && winnerIds.includes(p.userId))
+        .forEach((p) => {
+          const { bountyXp } = bonusesFor(p);
+          if (bountyXp <= 0) return;
+          p.competitionXP = roundLadderCp((p.competitionXP ?? 0) + bountyXp);
+          p.prevGameXP = (p.prevGameXP ?? 0) + bountyXp;
+          p.bountyWin = (p.bountyWin ?? 0) + 1;
+          const user = users.find((u) => u.userId === p.userId)?.profileDetail;
+          if (user) {
+            user.XP += bountyXp;
+            user.bountyWin = (user.bountyWin ?? 0) + 1;
+          }
+        });
+    }
     participants.forEach((p) => {
       const won = p.userId ? winnerIds.includes(p.userId) : false;
       p.matchResultLog = [...(p.matchResultLog ?? []), won ? "W" : "L"].slice(

@@ -9,6 +9,11 @@ export interface ComputeGameXpParams {
   combinedLoserXp: number;
   winnerScore: number;
   loserScore: number;
+  /**
+   * Ladder only: the winner's long-distance multiplier (see
+   * {@link getLongDistanceXpMultiplier}). Ignored on a loss; defaults to ×1.
+   */
+  distanceMultiplier?: number;
 }
 
 export interface GameXpBreakdown {
@@ -21,7 +26,9 @@ export interface GameXpBreakdown {
   rankXp: number;
   /** The demon bonus for a decisive margin (see {@link DECISIVE_WIN_MARGIN}). */
   demonBonus: number;
-  /** `streakXp + rankXp + demonBonus`, the standard per-game XP delta. */
+  /** The long-distance bonus: `streakXp × (distanceMultiplier − 1)`, wins only. */
+  distanceBonus: number;
+  /** `streakXp + rankXp + demonBonus + distanceBonus`, the per-game XP delta. */
   finalXp: number;
 }
 
@@ -70,6 +77,42 @@ export const DECISIVE_WIN_MARGIN = 10;
 /** How much a decisive (Assassin) win multiplies the game's CP swing. */
 export const DECISIVE_WIN_XP_MULTIPLIER = 2;
 
+/**
+ * Long-distance multipliers by miles between a side's ladder home court and the
+ * match court, furthest first: the first whose `miles` the distance reaches
+ * applies. Under the shortest step is ×1 (no bonus).
+ */
+export const LONG_DISTANCE_XP_MULTIPLIERS = [
+  { miles: 25, multiplier: 3 },
+  { miles: 20, multiplier: 2.5 },
+  { miles: 15, multiplier: 2 },
+  { miles: 10, multiplier: 1.5 },
+] as const;
+
+/**
+ * Bounty CP for beating a side on a run of consecutive match wins, longest run
+ * first. Paid once, to the side that wins the match.
+ */
+export const BOUNTY_XP = [
+  { streak: 9, xp: 140 },
+  { streak: 7, xp: 110 },
+  { streak: 5, xp: 80 },
+  { streak: 3, xp: 50 },
+] as const;
+
+/** The long-distance multiplier for this many miles (×1 when unknown). */
+export const getLongDistanceXpMultiplier = (
+  miles: number | null | undefined,
+): number =>
+  typeof miles === "number" && Number.isFinite(miles)
+    ? (LONG_DISTANCE_XP_MULTIPLIERS.find((step) => miles >= step.miles)
+        ?.multiplier ?? 1)
+    : 1;
+
+/** The bounty CP for ending a run of this many consecutive match wins. */
+export const getBountyXp = (matchWinStreak: number): number =>
+  BOUNTY_XP.find((step) => matchWinStreak >= step.streak)?.xp ?? 0;
+
 /** The streak multiplier for a run of `streak` games (wins or losses). */
 const streakMultiplier = (
   table: readonly { streak: number; multiplier: number }[],
@@ -98,6 +141,7 @@ export const computeGameXp = ({
   combinedLoserXp,
   winnerScore,
   loserScore,
+  distanceMultiplier = 1,
 }: ComputeGameXpParams): GameXpBreakdown => {
   const won = streakType === "W";
   const baseXP = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
@@ -128,7 +172,10 @@ export const computeGameXp = ({
       ? streakXp * (DECISIVE_WIN_XP_MULTIPLIER - 1)
       : 0;
 
-  const finalXp = streakXp + rankXp + demonBonus;
+  const distanceBonus =
+    won && distanceMultiplier > 1 ? streakXp * (distanceMultiplier - 1) : 0;
 
-  return { streakXp, rankXp, demonBonus, finalXp };
+  const finalXp = streakXp + rankXp + demonBonus + distanceBonus;
+
+  return { streakXp, rankXp, demonBonus, distanceBonus, finalXp };
 };
