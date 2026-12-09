@@ -85,3 +85,6 @@ export interface LadderPrizePayout {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** `data.action` on the notification asking a winner to add bank details; opens Prize Bank Details. */
+export const LADDER_PRIZE_BANK_DETAILS_NOTIFICATION_ACTION = "prizeBankDetails";
