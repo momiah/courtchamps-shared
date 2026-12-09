@@ -1,6 +1,11 @@
 import { COMPETITION_TYPES } from "../schema";
 import { calculatePlayerPerformance } from "./calculatePlayerPerformance";
-import type { Game, ScoreboardProfile, UserProfile } from "../types";
+import type {
+  Game,
+  LadderMatchBonusRecord,
+  ScoreboardProfile,
+  UserProfile,
+} from "../types";
 
 import { roundLadderCp } from "./ladderCp";
 import { getLadderMatchBonuses } from "./ladderMatchBonuses";
@@ -25,6 +30,8 @@ export interface SinglesScoreInput {
 export interface SinglesScoreResult {
   participants: ScoreboardProfile[];
   matchCompleted: boolean;
+  /** The bonuses the match was played for, when this game decided it. */
+  matchBonuses?: LadderMatchBonusRecord;
 }
 
 /**
@@ -74,8 +81,21 @@ export const scoreSinglesLadderGame = ({
   });
 
   let matchCompleted = false;
+  let matchBonuses: LadderMatchBonusRecord | undefined;
   if (matchDecided && matchWinnerSide) {
     const winnerIds = teamUserIds(game, matchWinnerSide);
+    if (withBonuses && participants[0]) {
+      const { distanceMiles, distanceMultiplier } = bonusesFor(participants[0]);
+      matchBonuses = {
+        distanceMiles,
+        distanceMultiplier,
+        bountyXp: Object.fromEntries(
+          participants
+            .filter((p) => p.userId)
+            .map((p) => [p.userId as string, bonusesFor(p).bountyXp]),
+        ),
+      };
+    }
     if (withBonuses) {
       participants
         .filter((p) => p.userId && winnerIds.includes(p.userId))
@@ -101,5 +121,5 @@ export const scoreSinglesLadderGame = ({
     matchCompleted = true;
   }
 
-  return { participants, matchCompleted };
+  return { participants, matchCompleted, matchBonuses };
 };

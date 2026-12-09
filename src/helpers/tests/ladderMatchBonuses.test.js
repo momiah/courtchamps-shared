@@ -10,8 +10,10 @@ import {
   getLadderMatchBonuses,
   getMatchWinStreak,
 } from "../ladderMatchBonuses";
+import { normalizeTeamKey } from "../generateInitialTeamStats";
 import { applyLadderTeamGameXp } from "../ladderTeamScoring";
 import { planLadderGameApproval } from "../planLadderGameApproval";
+import { planDisputeResolution } from "../resolveDispute";
 
 const MILE_IN_LATITUDE = 1 / 69.05;
 const homeCourt = (milesNorth) => ({
@@ -317,5 +319,129 @@ describe("doubles team distance bonus", () => {
     expect(winner.XP).toBe(140);
     expect(winner.longDistanceWin).toBe(1);
     expect(loser.prevGameXP).toBe(-15);
+  });
+});
+
+describe("the bonuses recorded on a decided match", () => {
+  it("records the distance and each side's bounty when the match is decided", async () => {
+    const result = await approve({
+      games: clinchingGames(),
+      gameId: "g3",
+      participants: [
+        makeParticipant("a", { homeCourt: homeCourt(0), matchResultLog: ["L"] }),
+        makeParticipant("b", {
+          homeCourt: homeCourt(21),
+          matchResultLog: ["W", "W", "W", "W", "W", "W", "W"],
+        }),
+      ],
+    });
+    expect(result.matchUpdate.matchBonuses).toEqual({
+      distanceMiles: expect.closeTo(21, 0),
+      distanceMultiplier: 2.5,
+      bountyXp: { a: 110, b: 0 },
+    });
+  });
+
+  it("records nothing before the match is decided or on a playoff match", async () => {
+    const open = await approve({
+      games: [makeGame("g1"), makeGame("g2", { gameNumber: 2 })],
+      gameId: "g1",
+      participants: [makeParticipant("a"), makeParticipant("b")],
+    });
+    expect(open.matchUpdate.matchBonuses).toBeUndefined();
+    const playoff = await approve({
+      games: clinchingGames(),
+      gameId: "g3",
+      matchOver: { playoffTieId: "r1-s0", playoffLeg: 1 },
+      ladderStatus: "playoffs",
+      participants: [makeParticipant("a"), makeParticipant("b")],
+    });
+    expect(playoff.matchUpdate.matchBonuses).toBeUndefined();
+  });
+
+  it("records doubles bounties by team when a dispute decides the match", async () => {
+    const P = (userId) => ({ userId });
+    const doublesGame = {
+      gameId: "g1",
+      date: "22-09-2026",
+      approvalStatus: "pending",
+      team1: { player1: P("mm"), player2: P("sl"), score: 21 },
+      team2: { player1: P("ak"), player2: P("jp"), score: 18 },
+      result: {
+        winner: { team: "Team 1", players: ["mm", "sl"], score: 21 },
+        loser: { team: "Team 2", players: ["ak", "jp"], score: 18 },
+      },
+    };
+    const team = (ids, over) => ({
+      teamKey: normalizeTeamKey(ids),
+      teamId: normalizeTeamKey(ids),
+      team: ids.slice().sort(),
+      playerIds: ids,
+      numberOfWins: 0,
+      numberOfLosses: 0,
+      numberOfGamesPlayed: 0,
+      resultLog: [],
+      matchResultLog: [],
+      pointDifferenceLog: [],
+      averagePointDifference: 0,
+      totalPointDifference: 0,
+      currentStreak: 0,
+      highestWinStreak: 0,
+      highestLossStreak: 0,
+      winStreak3: 0,
+      winStreak5: 0,
+      winStreak7: 0,
+      demonWin: 0,
+      lossesTo: {},
+      rival: null,
+      XP: 100,
+      prevGameXP: 0,
+      ...over,
+    });
+    const plan = await planDisputeResolution({
+      dispute: {
+        disputeId: "d1",
+        gameId: "g1",
+        ladderType: "Doubles",
+        openedBy: "ak",
+        originalGame: doublesGame,
+        disputedGame: doublesGame,
+        events: [],
+        adminNotes: null,
+      },
+      match: {
+        matchStatus: "accepted",
+        bestOf: 1,
+        games: [doublesGame],
+        teams: [
+          { teamKey: normalizeTeamKey(["mm", "sl"]) },
+          { teamKey: normalizeTeamKey(["ak", "jp"]) },
+        ],
+      },
+      participants: [],
+      users: ["mm", "sl", "ak", "jp"].map(makeUser),
+      ladderTeams: [
+        team(["mm", "sl"], { homeCourt: homeCourt(0) }),
+        team(["ak", "jp"], {
+          homeCourt: homeCourt(11),
+          matchResultLog: ["W", "W", "W"],
+        }),
+      ],
+      resolution: "cancelled",
+      actorId: "admin",
+      now: new Date(1000),
+    });
+    expect(plan.matchUpdate.matchBonuses).toEqual({
+      distanceMiles: expect.closeTo(11, 0),
+      distanceMultiplier: 1.5,
+      bountyXp: {
+        [normalizeTeamKey(["mm", "sl"])]: 50,
+        [normalizeTeamKey(["ak", "jp"])]: 0,
+      },
+    });
+    const winner = plan.teams.find(
+      (t) => t.teamKey === normalizeTeamKey(["mm", "sl"]),
+    );
+    expect(winner.bountyWin).toBe(1);
   });
 });
