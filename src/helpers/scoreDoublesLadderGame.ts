@@ -3,6 +3,7 @@ import { calculateTeamPerformance } from "./calculateTeamPerformance";
 import { normalizeTeamKey } from "./generateInitialTeamStats";
 import type {
   Game,
+  LadderMatchBonusRecord,
   ScoreboardProfile,
   TeamStats,
   UserProfile,
@@ -39,6 +40,8 @@ export interface DoublesScoreResult {
   teams: TeamStats[];
   /** True when the match transitioned to completed this call. */
   matchCompleted: boolean;
+  /** The bonuses the match was played for, when this game decided it. */
+  matchBonuses?: LadderMatchBonusRecord;
 }
 
 /**
@@ -64,12 +67,12 @@ export const scoreDoublesLadderGame = async ({
     .map((u) => participantById.get(u.userId) ?? buildLadderParticipant(u));
 
   const [teamA, teamB] = ladderTeams;
-  const { distanceMultiplier } = withBonuses
+  const { distanceMultiplier, distanceMiles } = withBonuses
     ? getLadderMatchBonuses({
         homeCourt: teamA?.homeCourt,
         opponentHomeCourt: teamB?.homeCourt,
       })
-    : { distanceMultiplier: 1 };
+    : { distanceMultiplier: 1, distanceMiles: null };
 
   calculatePlayerPerformance(game, scoringParticipants, users, undefined, {
     distanceMultiplierFor: () => distanceMultiplier,
@@ -82,8 +85,31 @@ export const scoreDoublesLadderGame = async ({
   applyLadderTeamGameXp(winnerTeam, loserTeam, game, distanceMultiplier);
 
   let matchCompleted = false;
+  let matchBonuses: LadderMatchBonusRecord | undefined;
   if (matchDecided && matchWinnerSide) {
     const matchWinnerKey = normalizeTeamKey(teamUserIds(game, matchWinnerSide));
+    if (withBonuses) {
+      const sides = [winnerTeam, loserTeam];
+      matchBonuses = {
+        distanceMiles,
+        distanceMultiplier,
+        bountyXp: Object.fromEntries(
+          sides
+            .filter((team) => team.teamKey)
+            .map((team) => {
+              const opponent = sides.find((other) => other !== team);
+              return [
+                team.teamKey as string,
+                getLadderMatchBonuses({
+                  homeCourt: team.homeCourt,
+                  opponentHomeCourt: opponent?.homeCourt,
+                  opponentMatchResultLog: opponent?.matchResultLog,
+                }).bountyXp,
+              ];
+            }),
+        ),
+      };
+    }
     if (withBonuses) {
       const matchWinner = [winnerTeam, loserTeam].find(
         (team) => team.teamKey === matchWinnerKey,
@@ -128,5 +154,6 @@ export const scoreDoublesLadderGame = async ({
     scoringParticipants,
     teams: [winnerTeam, loserTeam],
     matchCompleted,
+    matchBonuses,
   };
 };

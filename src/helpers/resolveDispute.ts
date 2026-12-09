@@ -144,6 +144,7 @@ export const planDisputeResolution = async ({
   const withBonuses = !isPlayoffLadderMatch(match);
   let scoredParticipants = participants;
   let teams: TeamStats[] = [];
+  let matchBonuses: LadderMatch["matchBonuses"];
   if (resolution === DISPUTE_RESOLUTION.DISCARDED) {
     scoredParticipants = [];
   } else if (isDoublesDispute(dispute, match)) {
@@ -158,15 +159,16 @@ export const planDisputeResolution = async ({
     });
     scoredParticipants = scored.scoringParticipants;
     teams = scored.teams;
+    matchBonuses = scored.matchBonuses;
   } else {
-    scoreSinglesLadderGame({
+    matchBonuses = scoreSinglesLadderGame({
       game: finalGame,
       participants,
       users,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
-    });
+    }).matchBonuses;
   }
 
   const matchUpdate: Record<string, unknown> = {
@@ -176,6 +178,7 @@ export const planDisputeResolution = async ({
   if (matchDecided) {
     matchUpdate.matchStatus = LADDER_MATCH_STATUS.COMPLETED;
     matchUpdate.completedAt = now;
+    if (matchBonuses) matchUpdate.matchBonuses = matchBonuses;
   }
 
   const event = pruneUndefined<DisputeEvent>({

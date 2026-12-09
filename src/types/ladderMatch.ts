@@ -96,6 +96,22 @@ export interface LadderMatchExtension {
   expiresAt: Date;
 }
 
+/**
+ * The ladder bonuses a decided match was played for, recorded when it was
+ * decided so finished match cards can still show them.
+ */
+export interface LadderMatchBonusRecord {
+  /** Miles between the two home courts, or null when either was unknown. */
+  distanceMiles: number | null;
+  /** The long-distance multiplier both sides played for. */
+  distanceMultiplier: number;
+  /**
+   * The bounty each side stood to earn for beating the other, keyed by userId
+   * (singles) or teamKey (doubles).
+   */
+  bountyXp: Record<string, number>;
+}
+
 export interface LadderMatchArrival {
   verifiedAt: Date;
   distanceMeters: number;
@@ -154,6 +170,8 @@ export interface LadderMatch {
   walkoverReason?: string;
   /** When the match was completed (played out or by walkover). */
   completedAt?: Date;
+  /** The bonuses this match was played for, set when it was decided. */
+  matchBonuses?: LadderMatchBonusRecord;
   /**
    * True while a no-show report against this match is pending an admin decision;
    * check-in is paused until it resolves. Cleared if the report is rejected.
