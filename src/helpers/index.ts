@@ -11,7 +11,17 @@ export {
   WIN_STREAK_MEDALS,
   getWinStreakXpMultiplier,
   getLossStreakXpMultiplier,
+  LONG_DISTANCE_XP_MULTIPLIERS,
+  BOUNTY_XP,
+  getLongDistanceXpMultiplier,
+  getBountyXp,
 } from "./computeGameXp";
+export {
+  getHomeCourtDistanceMiles,
+  getLadderMatchBonuses,
+  getMatchWinStreak,
+} from "./ladderMatchBonuses";
+export type { LadderMatchBonuses } from "./ladderMatchBonuses";
 export type { ComputeGameXpParams, GameXpBreakdown } from "./computeGameXp";
 export { transformDate } from "./dateTransform";
 export { calculateTournamentPrizePool } from "./calculateTournamentPrizePool";

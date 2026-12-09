@@ -155,6 +155,8 @@ export const planLadderGameApproval = async ({
   let scoredParticipants: ScoreboardProfile[];
   let scoredTeams: TeamStats[] = [];
 
+  const isPlayoff = isPlayoffLadderMatch(match);
+  const withBonuses = !isPlayoff;
   if ((match.teams?.length ?? 0) >= 2) {
     const scored = await scoreDoublesLadderGame({
       game: updatedGame,
@@ -163,6 +165,7 @@ export const planLadderGameApproval = async ({
       ladderTeams,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
+      withBonuses,
     });
     scoredParticipants = scored.scoringParticipants;
     scoredTeams = scored.teams;
@@ -174,6 +177,7 @@ export const planLadderGameApproval = async ({
       users,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
+      withBonuses,
     });
     scoredParticipants = scored.participants;
     matchCompleted = scored.matchCompleted;
@@ -184,7 +188,6 @@ export const planLadderGameApproval = async ({
     matchUpdate.completedAt = now;
   }
 
-  const isPlayoff = isPlayoffLadderMatch(match);
   return {
     ok: true,
     fullyApproved,

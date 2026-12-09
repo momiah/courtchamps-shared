@@ -13,6 +13,10 @@ export interface ScoreboardProfile {
   winStreak5: number;
   winStreak7: number;
   demonWin: number;
+  /** Ladder games won with a long-distance multiplier above ×1. */
+  longDistanceWin?: number;
+  /** Ladder matches won that ended the opponent's run of match wins for a bounty. */
+  bountyWin?: number;
   pointDifferenceLog: number[];
   averagePointDifference: number;
   /** Per-game results ("W"/"L"). */

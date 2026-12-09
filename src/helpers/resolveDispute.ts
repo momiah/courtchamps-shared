@@ -20,6 +20,7 @@ import {
   resolveLadderMatchOutcome,
   hasOpenLadderDispute,
 } from "./ladderMatchResult";
+import { isPlayoffLadderMatch } from "./ladderFreeze";
 import { scoreDoublesLadderGame } from "./scoreDoublesLadderGame";
 import { scoreSinglesLadderGame } from "./scoreSinglesLadderGame";
 
@@ -140,6 +141,7 @@ export const planDisputeResolution = async ({
   const matchDecided =
     outcome.decided && !!outcome.winnerTeam && !hasOpenLadderDispute(nextGames);
 
+  const withBonuses = !isPlayoffLadderMatch(match);
   let scoredParticipants = participants;
   let teams: TeamStats[] = [];
   if (resolution === DISPUTE_RESOLUTION.DISCARDED) {
@@ -152,6 +154,7 @@ export const planDisputeResolution = async ({
       ladderTeams,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
+      withBonuses,
     });
     scoredParticipants = scored.scoringParticipants;
     teams = scored.teams;
@@ -162,6 +165,7 @@ export const planDisputeResolution = async ({
       users,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
+      withBonuses,
     });
   }
 
