@@ -2,12 +2,13 @@ import { COMPETITION_TYPES } from "../schema";
 import { calculatePlayerPerformance } from "./calculatePlayerPerformance";
 import type {
   Game,
+  LadderGameCp,
   LadderMatchBonusRecord,
   ScoreboardProfile,
   UserProfile,
 } from "../types";
 
-import { roundLadderCp } from "./ladderCp";
+import { roundLadderCp, toLadderGameCp } from "./ladderCp";
 import { getLadderMatchBonuses } from "./ladderMatchBonuses";
 import { teamUserIds } from "./ladderMatchResult";
 
@@ -32,6 +33,8 @@ export interface SinglesScoreResult {
   matchCompleted: boolean;
   /** The bonuses the match was played for, when this game decided it. */
   matchBonuses?: LadderMatchBonusRecord;
+  /** Each player's CP for this game, keyed by userId. */
+  gameCp: Record<string, LadderGameCp>;
 }
 
 /**
@@ -60,19 +63,27 @@ export const scoreSinglesLadderGame = ({
     });
   };
 
+  const distanceMultiplierFor = (userId: string | undefined) => {
+    const p = participants.find((x) => x.userId === userId);
+    return withBonuses && p ? bonusesFor(p).distanceMultiplier : 1;
+  };
+  const gameCp: Record<string, LadderGameCp> = {};
   calculatePlayerPerformance(
     game,
     participants,
     users,
     COMPETITION_TYPES.LADDER,
-    withBonuses
-      ? {
-          distanceMultiplierFor: (userId) => {
-            const p = participants.find((x) => x.userId === userId);
-            return p ? bonusesFor(p).distanceMultiplier : 1;
-          },
-        }
-      : {},
+    {
+      distanceMultiplierFor,
+      onGameXp: (userId, breakdown, streakCount) => {
+        if (!userId) return;
+        gameCp[userId] = toLadderGameCp(
+          breakdown,
+          streakCount,
+          distanceMultiplierFor(userId),
+        );
+      },
+    },
   );
   participants.forEach((p) => {
     p.competitionXP = roundLadderCp(
@@ -121,5 +132,5 @@ export const scoreSinglesLadderGame = ({
     matchCompleted = true;
   }
 
-  return { participants, matchCompleted, matchBonuses };
+  return { participants, matchCompleted, matchBonuses, gameCp };
 };

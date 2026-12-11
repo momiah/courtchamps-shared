@@ -78,7 +78,7 @@ describe("scoreDoublesLadderGame", () => {
     ];
     const ladderTeams = [makeTeam(["abu", "sarwar"], 100), makeTeam(["mohsin", "test"], 100)];
 
-    const { scoringParticipants, teams, matchCompleted } =
+    const { scoringParticipants, teams, matchCompleted, gameCp } =
       await scoreDoublesLadderGame({
         game: makeGame(21, 5), // 16-point margin → demon/assassin
         participants: [],
@@ -96,6 +96,15 @@ describe("scoreDoublesLadderGame", () => {
     expect(winnerTeam.XP).toBe(100 + winnerTeam.prevGameXP);
     expect(loserTeam.XP).toBeLessThan(100);
     expect(loserTeam.XP).toBeGreaterThanOrEqual(0);
+    expect(gameCp[winnerKey]).toMatchObject({
+      streakCount: 1,
+      finalXp: winnerTeam.prevGameXP,
+    });
+    expect(gameCp[winnerKey].demonBonus).toBeGreaterThan(0);
+    expect(gameCp[loserKey]).toMatchObject({
+      streakCount: -1,
+      finalXp: loserTeam.prevGameXP,
+    });
 
     // Team wins/losses + demon (assassin) on the 16-point margin
     expect(winnerTeam.numberOfWins).toBe(1);

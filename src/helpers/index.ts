@@ -203,7 +203,15 @@ export {
   ladderPlayoffTiesToFixtures,
 } from "./ladderPlayoffs";
 export type { LadderPlayoffEntrant } from "./ladderPlayoffs";
-export { roundLadderCp } from "./ladderCp";
+export {
+  getLadderGameCpLines,
+  roundLadderCp,
+  toLadderGameCp,
+} from "./ladderCp";
+export type {
+  LadderGameCpLine,
+  LadderGameCpLineKey,
+} from "./ladderCp";
 export {
   LADDER_FROZEN_MESSAGE,
   isLadderMatchPlayFrozen,
