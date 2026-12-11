@@ -155,6 +155,7 @@ export const planLadderGameApproval = async ({
   let scoredParticipants: ScoreboardProfile[];
   let scoredTeams: TeamStats[] = [];
   let matchBonuses: LadderMatch["matchBonuses"];
+  let gameCp: Game["cpBreakdown"];
 
   const isPlayoff = isPlayoffLadderMatch(match);
   const withBonuses = !isPlayoff;
@@ -172,6 +173,7 @@ export const planLadderGameApproval = async ({
     scoredTeams = scored.teams;
     matchCompleted = scored.matchCompleted;
     matchBonuses = scored.matchBonuses;
+    gameCp = scored.gameCp;
   } else {
     const scored = scoreSinglesLadderGame({
       game: updatedGame,
@@ -184,6 +186,11 @@ export const planLadderGameApproval = async ({
     scoredParticipants = scored.participants;
     matchCompleted = scored.matchCompleted;
     matchBonuses = scored.matchBonuses;
+    gameCp = scored.gameCp;
+  }
+
+  if (!isPlayoff && gameCp) {
+    nextGames[index] = { ...updatedGame, cpBreakdown: gameCp };
   }
 
   if (matchCompleted) {

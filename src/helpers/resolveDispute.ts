@@ -128,7 +128,7 @@ export const planDisputeResolution = async ({
   const index = games.findIndex((g) => g.gameId === dispute.gameId);
   if (index === -1) throw new DisputeResolutionError("Game not found in match");
 
-  const finalGame = getDisputeFinalGame(dispute, resolution);
+  let finalGame = getDisputeFinalGame(dispute, resolution);
   const nextGames = [...games];
   nextGames[index] = finalGame;
 
@@ -145,6 +145,7 @@ export const planDisputeResolution = async ({
   let scoredParticipants = participants;
   let teams: TeamStats[] = [];
   let matchBonuses: LadderMatch["matchBonuses"];
+  let gameCp: Game["cpBreakdown"];
   if (resolution === DISPUTE_RESOLUTION.DISCARDED) {
     scoredParticipants = [];
   } else if (isDoublesDispute(dispute, match)) {
@@ -160,15 +161,22 @@ export const planDisputeResolution = async ({
     scoredParticipants = scored.scoringParticipants;
     teams = scored.teams;
     matchBonuses = scored.matchBonuses;
+    gameCp = scored.gameCp;
   } else {
-    matchBonuses = scoreSinglesLadderGame({
+    const scored = scoreSinglesLadderGame({
       game: finalGame,
       participants,
       users,
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
-    }).matchBonuses;
+    });
+    matchBonuses = scored.matchBonuses;
+    gameCp = scored.gameCp;
+  }
+  if (withBonuses && gameCp) {
+    finalGame = { ...finalGame, cpBreakdown: gameCp };
+    nextGames[index] = finalGame;
   }
 
   const matchUpdate: Record<string, unknown> = {

@@ -3,13 +3,14 @@ import { calculateTeamPerformance } from "./calculateTeamPerformance";
 import { normalizeTeamKey } from "./generateInitialTeamStats";
 import type {
   Game,
+  LadderGameCp,
   LadderMatchBonusRecord,
   ScoreboardProfile,
   TeamStats,
   UserProfile,
 } from "../types";
 
-import { roundLadderCp } from "./ladderCp";
+import { roundLadderCp, toLadderGameCp } from "./ladderCp";
 import { getLadderMatchBonuses } from "./ladderMatchBonuses";
 import { buildLadderParticipant } from "./ladderParticipants";
 import { teamUserIds } from "./ladderMatchResult";
@@ -42,6 +43,8 @@ export interface DoublesScoreResult {
   matchCompleted: boolean;
   /** The bonuses the match was played for, when this game decided it. */
   matchBonuses?: LadderMatchBonusRecord;
+  /** Each team's CP for this game, keyed by teamKey. */
+  gameCp: Record<string, LadderGameCp>;
 }
 
 /**
@@ -82,7 +85,26 @@ export const scoreDoublesLadderGame = async ({
     game,
     allTeams: ladderTeams,
   });
-  applyLadderTeamGameXp(winnerTeam, loserTeam, game, distanceMultiplier);
+  const teamXp = applyLadderTeamGameXp(
+    winnerTeam,
+    loserTeam,
+    game,
+    distanceMultiplier,
+  );
+  const gameCp: Record<string, LadderGameCp> = {};
+  if (winnerTeam.teamKey) {
+    gameCp[winnerTeam.teamKey] = toLadderGameCp(
+      teamXp.winner,
+      winnerTeam.currentStreak,
+      distanceMultiplier,
+    );
+  }
+  if (loserTeam.teamKey) {
+    gameCp[loserTeam.teamKey] = toLadderGameCp(
+      teamXp.loser,
+      loserTeam.currentStreak,
+    );
+  }
 
   let matchCompleted = false;
   let matchBonuses: LadderMatchBonusRecord | undefined;
@@ -155,5 +177,6 @@ export const scoreDoublesLadderGame = async ({
     teams: [winnerTeam, loserTeam],
     matchCompleted,
     matchBonuses,
+    gameCp,
   };
 };

@@ -105,6 +105,24 @@ describe("planLadderGameApproval", () => {
     expect(result.users).toHaveLength(2);
   });
 
+  it("saves each side's CP breakdown on the scored game", async () => {
+    const result = await run(makeMatch([makeGame("g1")]), "g1", opponent);
+    const game = result.nextMatch.games[0];
+    expect(game.cpBreakdown.a).toMatchObject({
+      streakCount: 1,
+      streakXp: 20,
+      finalXp: 20,
+    });
+    expect(game.cpBreakdown.b).toMatchObject({
+      streakCount: -1,
+      streakXp: -15,
+      finalXp: -15,
+    });
+    const winner = result.participants.find((p) => p.userId === "a");
+    expect(winner.competitionXP).toBe(100 + game.cpBreakdown.a.finalXp);
+    expect(result.matchUpdate.games[0].cpBreakdown).toEqual(game.cpBreakdown);
+  });
+
   it("blocks the reporter from approving their own game", async () => {
     const result = await run(makeMatch([makeGame("g1")]), "g1", reporter);
     expect(result).toEqual({ ok: false, reason: "not_opponent" });
@@ -247,6 +265,7 @@ describe("planLadderGameApproval", () => {
     expect(result.users).toHaveLength(2);
     const winner = result.users.find((u) => u.userId === "a");
     expect(winner.profileDetail.XP).not.toBe(500);
+    expect(result.nextMatch.games[0].cpBreakdown).toBeUndefined();
   });
 
   it("still freezes a regular match during playoffs", async () => {
