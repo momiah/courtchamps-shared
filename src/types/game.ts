@@ -80,16 +80,21 @@ export interface Game {
   cpBreakdown?: Record<string, LadderGameCp>;
 }
 
-/** One side's CP for a ladder game, as {@link computeGameXp} scored it. */
+/**
+ * One side's CP for a ladder game, as {@link computeGameXp} scored it: the base
+ * plus each bonus, every bonus being its multiplier times the base.
+ */
 export interface LadderGameCp {
   /** The side's run after this game: positive for wins, negative for losses. */
   streakCount: number;
-  /** `GAME_XP_BASE` × the streak multiplier. */
-  streakXp: number;
+  baseXp: number;
+  streakMultiplier: number;
+  streakBonus: number;
+  rankMultiplier: number;
   rankXp: number;
   demonBonus: number;
-  distanceBonus: number;
   distanceMultiplier: number;
+  distanceBonus: number;
   finalXp: number;
 }
 

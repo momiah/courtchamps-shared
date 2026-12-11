@@ -103,7 +103,7 @@ export interface LadderMatchExtension {
 export interface LadderMatchBonusRecord {
   /** Miles between the two home courts, or null when either was unknown. */
   distanceMiles: number | null;
-  /** The long-distance multiplier both sides played for. */
+  /** The long-distance multiplier both sides played for (0 for none). */
   distanceMultiplier: number;
   /**
    * The bounty each side stood to earn for beating the other, keyed by userId

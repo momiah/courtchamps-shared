@@ -18,7 +18,7 @@ export const applyLadderTeamGameXp = (
   winnerTeam: TeamStats,
   loserTeam: TeamStats,
   game: Game,
-  distanceMultiplier = 1,
+  distanceMultiplier = 0,
 ): { winner: GameXpBreakdown; loser: GameXpBreakdown } => {
   const winnerScore = game.result?.winner.score ?? 0;
   const loserScore = game.result?.loser.score ?? 0;

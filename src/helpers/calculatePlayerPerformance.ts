@@ -178,7 +178,7 @@ export const calculatePlayerPerformance = (
       combinedLoserXp,
       winnerScore,
       loserScore,
-      distanceMultiplier: options.distanceMultiplierFor?.(player.userId) ?? 1,
+      distanceMultiplier: options.distanceMultiplierFor?.(player.userId) ?? 0,
     });
     const { finalXp, distanceBonus } = breakdown;
     options.onGameXp?.(player.userId, breakdown, streakCount);

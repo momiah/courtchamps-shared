@@ -114,21 +114,19 @@ const clinchingGames = () => [
 
 describe("long-distance multiplier", () => {
   it.each([
-    [null, 1],
-    [9.9, 1],
-    [10, 1.5],
-    [14.9, 1.5],
-    [15, 2],
-    [20, 2.5],
-    [25, 3],
-    [60, 3],
+    [null, 0],
+    [14.9, 0],
+    [15, 1],
+    [24.9, 1],
+    [25, 2],
+    [60, 2],
   ])("%s miles is ×%s", (miles, multiplier) => {
     expect(getLongDistanceXpMultiplier(miles)).toBe(multiplier);
   });
 
   it("lists the steps furthest first", () => {
     expect(LONG_DISTANCE_XP_MULTIPLIERS.map((s) => s.miles)).toEqual([
-      25, 20, 15, 10,
+      25, 15,
     ]);
   });
 });
@@ -182,8 +180,8 @@ describe("home court distance", () => {
       opponentHomeCourt: homeCourt(0),
       opponentMatchResultLog: ["L"],
     });
-    expect(user.distanceMultiplier).toBe(2);
-    expect(opponent.distanceMultiplier).toBe(2);
+    expect(user.distanceMultiplier).toBe(1);
+    expect(opponent.distanceMultiplier).toBe(1);
     expect(user.bountyXp).toBe(80);
     expect(opponent.bountyXp).toBe(0);
   });
@@ -197,16 +195,16 @@ describe("computeGameXp distance bonus", () => {
     loserScore: 15,
   };
 
-  it("multiplies the streak CP of a win", () => {
+  it("adds the multiplier times the base win on top, beside the streak bonus", () => {
     const result = computeGameXp({
       ...base,
       streakType: "W",
       streakCount: 3,
-      distanceMultiplier: 2.5,
+      distanceMultiplier: 2,
     });
-    expect(result.streakXp).toBe(60);
-    expect(result.distanceBonus).toBe(90);
-    expect(result.finalXp).toBe(150);
+    expect(result.streakBonus).toBe(40);
+    expect(result.distanceBonus).toBe(40);
+    expect(result.finalXp).toBe(100);
   });
 
   it("never touches a loss", () => {
@@ -214,7 +212,7 @@ describe("computeGameXp distance bonus", () => {
       ...base,
       streakType: "L",
       streakCount: -1,
-      distanceMultiplier: 3,
+      distanceMultiplier: 2,
     });
     expect(result.distanceBonus).toBe(0);
     expect(result.finalXp).toBe(-15);
@@ -222,7 +220,7 @@ describe("computeGameXp distance bonus", () => {
 });
 
 describe("ladder approval with bonuses", () => {
-  it("multiplies each won game when the home courts are far apart", async () => {
+  it("adds the long-distance bonus to each won game when the home courts are far apart", async () => {
     const result = await approve({
       games: [makeGame("g1")],
       gameId: "g1",
@@ -310,13 +308,13 @@ describe("doubles team distance bonus", () => {
     ...over,
   });
 
-  it("multiplies the winning team's game CP and counts the medal", () => {
+  it("adds the multiplier times the base win to the winning team and counts the medal", () => {
     const winner = team({ teamKey: "a-c" });
     const loser = team({ teamKey: "b-d", currentStreak: -1 });
     const game = makeGame("g1");
     applyLadderTeamGameXp(winner, loser, game, 2);
-    expect(winner.prevGameXP).toBe(40);
-    expect(winner.XP).toBe(140);
+    expect(winner.prevGameXP).toBe(60);
+    expect(winner.XP).toBe(160);
     expect(winner.longDistanceWin).toBe(1);
     expect(loser.prevGameXP).toBe(-15);
   });
@@ -337,7 +335,7 @@ describe("the bonuses recorded on a decided match", () => {
     });
     expect(result.matchUpdate.matchBonuses).toEqual({
       distanceMiles: expect.closeTo(21, 0),
-      distanceMultiplier: 2.5,
+      distanceMultiplier: 1,
       bountyXp: { a: 110, b: 0 },
     });
   });
@@ -433,7 +431,7 @@ describe("the bonuses recorded on a decided match", () => {
     });
     expect(plan.matchUpdate.matchBonuses).toEqual({
       distanceMiles: expect.closeTo(11, 0),
-      distanceMultiplier: 1.5,
+      distanceMultiplier: 0,
       bountyXp: {
         [normalizeTeamKey(["mm", "sl"])]: 50,
         [normalizeTeamKey(["ak", "jp"])]: 0,

@@ -423,7 +423,7 @@ describe("calculatePlayerPerformance function", () => {
     const playersCopy = JSON.parse(JSON.stringify(mockPlayers));
     const usersCopy = JSON.parse(JSON.stringify(mockUsers));
 
-    // Enter at W1 so this becomes W2 (multiplier=2)
+    // Enter at W1 so this becomes W2 (streak ×1)
     const [playerOne, playerTwo] = playersCopy.filter((p) =>
       [PLAYER_USERNAME_1, PLAYER_USERNAME_2].includes(p.username)
     );
@@ -432,7 +432,7 @@ describe("calculatePlayerPerformance function", () => {
       player.currentStreak = { type: "W", count: 1 };
     });
 
-    // losers much higher XP → ratio = losers/winners = 500/200 = 2.5 → rankMultiplier = 2.5
+    // losers much higher XP → ratio = losers/winners = 500/200 = 2.5 → upset ×2
     const [userOne, userTwo, userThree, userFour] = [
       PLAYER_USERNAME_1,
       PLAYER_USERNAME_2,
@@ -471,21 +471,21 @@ describe("calculatePlayerPerformance function", () => {
       usersCopy
     );
 
-    // W2: streakXp=40; rankXp=40*2.5=100; demon=0 → total=140
+    // W2: base 20 + streak ×1 (20) + upset ×2 (40) → 80
     expect(
       usersToUpdate.find((u) => u.username === PLAYER_USERNAME_1).profileDetail
         .XP
-    ).toBeCloseTo(beforeXPPlayerOne + 140, 5);
+    ).toBeCloseTo(beforeXPPlayerOne + 80, 5);
     expect(
       playersToUpdate.find((p) => p.username === PLAYER_USERNAME_1).prevGameXP
-    ).toBeCloseTo(140, 5);
+    ).toBeCloseTo(80, 5);
   });
 
-  it("demon loss neutralizes negative streak XP (loss with PD >= 10)", () => {
+  it("an Assassin loss adds the base loss again on top (loss with PD >= 10)", () => {
     const playersCopy = JSON.parse(JSON.stringify(mockPlayers));
     const usersCopy = JSON.parse(JSON.stringify(mockUsers));
 
-    // Make PlayerThree enter at L3 so this loss becomes L4 (loss multiplier=2)
+    // Make PlayerThree enter at L3 so this loss becomes L4 (losing streak ×1)
     const playerThree = playersCopy.find(
       (p) => p.username === PLAYER_USERNAME_3
     );
@@ -531,15 +531,14 @@ describe("calculatePlayerPerformance function", () => {
       usersCopy
     );
 
-    // L4: base=-15, lossMultiplier=2 → -30; a 10+ margin (demon) doubles the
-    // penalty by adding another -30 → net -60.
+    // L4: base -15 + losing streak ×1 (-15) + Assassin ×1 (-15) → -45
     expect(
       usersToUpdate.find((u) => u.username === PLAYER_USERNAME_3).profileDetail
         .XP
-    ).toBeCloseTo(beforeXPPlayerThree - 60, 5);
+    ).toBeCloseTo(beforeXPPlayerThree - 45, 5);
     expect(
       playersToUpdate.find((p) => p.username === PLAYER_USERNAME_3).prevGameXP
-    ).toBeCloseTo(-60, 5);
+    ).toBeCloseTo(-45, 5);
   });
 
   describe("ladder basis (competitionType === 'ladder')", () => {
