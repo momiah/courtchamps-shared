@@ -481,7 +481,7 @@ describe("calculatePlayerPerformance function", () => {
     ).toBeCloseTo(80, 5);
   });
 
-  it("an Assassin loss adds the base loss again on top (loss with PD >= 10)", () => {
+  it("an Assassin loss costs twice the base loss on top (loss with PD >= 10)", () => {
     const playersCopy = JSON.parse(JSON.stringify(mockPlayers));
     const usersCopy = JSON.parse(JSON.stringify(mockUsers));
 
@@ -531,14 +531,14 @@ describe("calculatePlayerPerformance function", () => {
       usersCopy
     );
 
-    // L4: base -15 + losing streak ×1 (-15) + Assassin ×1 (-15) → -45
+    // L4: base -15 + losing streak ×1 (-15) + Assassin ×2 (-30) → -60
     expect(
       usersToUpdate.find((u) => u.username === PLAYER_USERNAME_3).profileDetail
         .XP
-    ).toBeCloseTo(beforeXPPlayerThree - 45, 5);
+    ).toBeCloseTo(beforeXPPlayerThree - 60, 5);
     expect(
       playersToUpdate.find((p) => p.username === PLAYER_USERNAME_3).prevGameXP
-    ).toBeCloseTo(-45, 5);
+    ).toBeCloseTo(-60, 5);
   });
 
   describe("ladder basis (competitionType === 'ladder')", () => {

@@ -50,7 +50,7 @@ describe("computeGameXp", () => {
   it("adds the Assassin bonus on top for a 10+ margin, for both sides", () => {
     const win = computeGameXp({ ...base, winnerScore: 21, loserScore: 5 });
     expect(win.demonBonus).toBe(GAME_XP_BASE.WIN * DECISIVE_WIN_XP_MULTIPLIER);
-    expect(win.finalXp).toBe(40);
+    expect(win.finalXp).toBe(60);
     const loss = computeGameXp({
       ...base,
       streakType: "L",
@@ -58,8 +58,8 @@ describe("computeGameXp", () => {
       winnerScore: 21,
       loserScore: 5,
     });
-    expect(loss.demonBonus).toBe(-15);
-    expect(loss.finalXp).toBe(-30);
+    expect(loss.demonBonus).toBe(-30);
+    expect(loss.finalXp).toBe(-45);
   });
 
   it("scores a plain loss as the base loss", () => {
@@ -97,14 +97,14 @@ describe("computeGameXp", () => {
       combinedLoserXp: 1000,
       winnerScore: 21,
       loserScore: 0,
-      distanceMultiplier: 2,
+      distanceMultiplier: 3,
     });
     expect(xp).toMatchObject({
       streakBonus: 80,
       rankXp: 60,
-      demonBonus: 20,
-      distanceBonus: 40,
-      finalXp: 220,
+      demonBonus: 40,
+      distanceBonus: 60,
+      finalXp: 260,
     });
     expect(sum(xp)).toBe(xp.finalXp);
   });
@@ -138,7 +138,7 @@ describe("game XP constants", () => {
       furthest.multiplier,
     );
     expect([14.9, 15, 24.9, 25, 60].map(getLongDistanceXpMultiplier)).toEqual([
-      0, 1, 1, 2, 2,
+      0, 2, 2, 3, 3,
     ]);
     expect(getLongDistanceXpMultiplier(null)).toBe(0);
   });

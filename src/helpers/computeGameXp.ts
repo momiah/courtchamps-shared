@@ -83,7 +83,7 @@ export const WIN_STREAK_MEDALS = [
 export const DECISIVE_WIN_MARGIN = 10;
 
 /** The Assassin multiplier: that many times the base on top, for both sides. */
-export const DECISIVE_WIN_XP_MULTIPLIER = 1;
+export const DECISIVE_WIN_XP_MULTIPLIER = 2;
 
 /**
  * Long-distance multipliers by miles between the two sides' ladder home
@@ -91,8 +91,8 @@ export const DECISIVE_WIN_XP_MULTIPLIER = 1;
  * Under the shortest step is ×0 (no bonus).
  */
 export const LONG_DISTANCE_XP_MULTIPLIERS = [
-  { miles: 25, multiplier: 2 },
-  { miles: 15, multiplier: 1 },
+  { miles: 25, multiplier: 3 },
+  { miles: 15, multiplier: 2 },
 ] as const;
 
 /**

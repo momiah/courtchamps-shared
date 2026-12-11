@@ -116,10 +116,10 @@ describe("long-distance multiplier", () => {
   it.each([
     [null, 0],
     [14.9, 0],
-    [15, 1],
-    [24.9, 1],
-    [25, 2],
-    [60, 2],
+    [15, 2],
+    [24.9, 2],
+    [25, 3],
+    [60, 3],
   ])("%s miles is ×%s", (miles, multiplier) => {
     expect(getLongDistanceXpMultiplier(miles)).toBe(multiplier);
   });
@@ -180,8 +180,8 @@ describe("home court distance", () => {
       opponentHomeCourt: homeCourt(0),
       opponentMatchResultLog: ["L"],
     });
-    expect(user.distanceMultiplier).toBe(1);
-    expect(opponent.distanceMultiplier).toBe(1);
+    expect(user.distanceMultiplier).toBe(2);
+    expect(opponent.distanceMultiplier).toBe(2);
     expect(user.bountyXp).toBe(80);
     expect(opponent.bountyXp).toBe(0);
   });
@@ -231,11 +231,11 @@ describe("ladder approval with bonuses", () => {
     });
     const a = result.participants.find((p) => p.userId === "a");
     const b = result.participants.find((p) => p.userId === "b");
-    expect(a.competitionXP).toBe(160);
+    expect(a.competitionXP).toBe(180);
     expect(a.longDistanceWin).toBe(1);
     expect(b.competitionXP).toBe(85);
     expect(b.longDistanceWin).toBeUndefined();
-    expect(result.users.find((u) => u.userId === "a").profileDetail.XP).toBe(560);
+    expect(result.users.find((u) => u.userId === "a").profileDetail.XP).toBe(580);
   });
 
   it("pays the bounty once, to the match winner, for the loser's match streak", async () => {
@@ -335,7 +335,7 @@ describe("the bonuses recorded on a decided match", () => {
     });
     expect(result.matchUpdate.matchBonuses).toEqual({
       distanceMiles: expect.closeTo(21, 0),
-      distanceMultiplier: 1,
+      distanceMultiplier: 2,
       bountyXp: { a: 110, b: 0 },
     });
   });

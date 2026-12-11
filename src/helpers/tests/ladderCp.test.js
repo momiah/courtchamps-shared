@@ -43,11 +43,11 @@ describe("ladder game CP lines", () => {
       { key: "win", value: 20 },
       { key: "streak", value: 40, streak: 3, multiplier: 2 },
       { key: "upset", value: 60, multiplier: 3 },
-      { key: "assassin", value: 20, multiplier: 1 },
+      { key: "assassin", value: 40, multiplier: 2 },
       { key: "longDistance", value: 40, multiplier: 2 },
     ]);
     expect(sum(lines)).toBe(cp.finalXp);
-    expect(cp.finalXp).toBe(180);
+    expect(cp.finalXp).toBe(200);
   });
 
   it("shows a single win as the base line only", () => {
