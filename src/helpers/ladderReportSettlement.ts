@@ -1,9 +1,9 @@
 import { LADDER_MATCH_STATUS } from "../types/ladderMatch";
 import type { LadderMatch } from "../types/ladderMatch";
 import { WALKOVER_CP } from "../types/noShow";
-import { REPORT_REASONS, REPORT_STATUS } from "../types/report";
-import type { Report, ReportWalkover } from "../types/report";
-import type { DisqualificationReason, StrikeCounts } from "../types/disqualification";
+import { REPORT_REASONS, REPORT_STATUS, isStrikeReason } from "../types/report";
+import type { ConductStrike, Report, ReportWalkover } from "../types/report";
+import type { StrikeCounts } from "../types/disqualification";
 import { applyStrike, removeStrike } from "./disqualification";
 import { getLadderArrival, hasArrivedForLadderMatch } from "./ladderArrivals";
 
@@ -183,15 +183,34 @@ export const planReportStrikes = ({
   mode,
   now,
 }: {
-  report: Pick<Report, "reason" | "ladderId" | "target">;
+  report: Pick<Report, "reportId" | "reason" | "ladderId" | "target">;
   counts: DocData[];
   users: DocData[];
   mode: "apply" | "remove";
   now: Date;
 }): LadderStrikePlan => {
-  const reason = report.reason as DisqualificationReason;
-  const mutate = (strikes: StrikeCounts | undefined) =>
-    mode === "apply" ? applyStrike(strikes, reason) : removeStrike(strikes, reason);
+  const reason = report.reason;
+  const mutate = (strikes: StrikeCounts | undefined): StrikeCounts => {
+    if (!isStrikeReason(reason)) return { ...strikes };
+    return mode === "apply" ? applyStrike(strikes, reason) : removeStrike(strikes, reason);
+  };
+  const mutateHistory = (history: unknown): ConductStrike[] => {
+    const others = (Array.isArray(history) ? (history as ConductStrike[]) : []).filter(
+      (entry) => entry?.reportId !== report.reportId,
+    );
+    if (mode === "remove" || !isStrikeReason(reason)) return others;
+    return [
+      ...others,
+      {
+        reportId: report.reportId,
+        ladderId: report.ladderId,
+        reason,
+        targetType: report.target.type,
+        teamKey: report.target.teamKey ?? null,
+        at: now,
+      },
+    ];
+  };
   const userIds = report.target.userIds ?? [];
   return {
     countUpdates: userIds.map((userId, index) => ({
@@ -203,11 +222,14 @@ export const planReportStrikes = ({
     })),
     userUpdates: userIds.map((_, index) => {
       const conduct =
-        (users[index]?.conduct as { strikes?: StrikeCounts } | undefined) ?? {};
+        (users[index]?.conduct as
+          | { strikes?: StrikeCounts; history?: unknown }
+          | undefined) ?? {};
       return {
         conduct: {
           ...conduct,
           strikes: mutate(conduct.strikes ?? {}),
+          history: mutateHistory(conduct.history),
           lastReportedAt: now,
         },
       };
