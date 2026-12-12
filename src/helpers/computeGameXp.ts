@@ -3,7 +3,7 @@ export interface ComputeGameXpParams {
   streakType: string | null;
   /** The current streak count (positive for wins, negative for losses). */
   streakCount: number;
-  /** Combined XP of the winning side (drives the rank/upset multiplier). */
+  /** Combined XP of the winning side (drives the upset multiplier). */
   combinedWinnerXp: number;
   /** Combined XP of the losing side. */
   combinedLoserXp: number;
@@ -11,55 +11,78 @@ export interface ComputeGameXpParams {
   loserScore: number;
   /**
    * Ladder only: the winner's long-distance multiplier (see
-   * {@link getLongDistanceXpMultiplier}). Ignored on a loss; defaults to ×1.
+   * {@link getLongDistanceXpMultiplier}). Ignored on a loss; defaults to ×0.
    */
   distanceMultiplier?: number;
 }
 
+/**
+ * A game's CP: the base for the result plus each bonus. Every bonus is its
+ * multiplier times the base, added on top, so ×2 on a 20 CP win adds 40.
+ */
 export interface GameXpBreakdown {
-  /**
-   * The streak XP component: `baseXP × streak multiplier`. This is the base
-   * value the ladder-only bonuses multiply.
-   */
-  streakXp: number;
-  /** The rank/upset XP: `streakXp × rankMultiplier`. */
+  /** {@link GAME_XP_BASE}: +20 for a win, −15 for a loss. */
+  baseXp: number;
+  streakMultiplier: number;
+  /** `baseXp × streakMultiplier`. */
+  streakBonus: number;
+  rankMultiplier: number;
+  /** The upset: `baseXp × rankMultiplier`, for both sides. */
   rankXp: number;
-  /** The demon bonus for a decisive margin (see {@link DECISIVE_WIN_MARGIN}). */
+  /** The Assassin bonus: `baseXp × DECISIVE_WIN_XP_MULTIPLIER`, for both sides. */
   demonBonus: number;
-  /** The long-distance bonus: `streakXp × (distanceMultiplier − 1)`, wins only. */
+  distanceMultiplier: number;
+  /** `baseXp × distanceMultiplier`, wins only. */
   distanceBonus: number;
-  /** `streakXp + rankXp + demonBonus + distanceBonus`, the per-game XP delta. */
+  /** The sum of the base and every bonus: the game's CP change. */
   finalXp: number;
 }
 
-/** The CP a game is worth before any multiplier: gained on a win, lost on a defeat. */
+/** The CP a game is worth before any bonus: gained on a win, lost on a defeat. */
 export const GAME_XP_BASE = { WIN: 20, LOSS: -15 } as const;
 
 /**
  * Win-streak multipliers, longest streak first: the first whose `streak` the
- * current run reaches applies. A single win (no streak) is ×1.
+ * current run reaches applies, adding that many times the base win on top. A
+ * single win adds nothing.
  */
 export const WIN_STREAK_XP_MULTIPLIERS = [
-  { streak: 7, multiplier: 5 },
-  { streak: 5, multiplier: 4 },
-  { streak: 3, multiplier: 3 },
-  { streak: 2, multiplier: 2 },
+  { streak: 7, multiplier: 4 },
+  { streak: 5, multiplier: 3 },
+  { streak: 3, multiplier: 2 },
+  { streak: 2, multiplier: 1 },
 ] as const;
 
-/** Losing-streak multipliers on the CP lost, longest streak first. */
+/** Losing-streak multipliers on the base loss, longest streak first. */
 export const LOSS_STREAK_XP_MULTIPLIERS = [
-  { streak: 7, multiplier: 3 },
-  { streak: 5, multiplier: 2.5 },
-  { streak: 3, multiplier: 2 },
-  { streak: 2, multiplier: 1.5 },
+  { streak: 5, multiplier: 2 },
+  { streak: 3, multiplier: 1 },
 ] as const;
 
 /**
- * Rank gap: once the loser has at least `MIN_RATIO` times the winner's CP, the
- * winner earns that ratio times their streak CP again on top (capped at
- * `MAX_MULTIPLIER`), and the higher-ranked loser loses the same extra.
+ * Upset multipliers, biggest gap first: once the loser has at least `ratio`
+ * times the winner's CP, the winner gains `multiplier` times the base win on
+ * top, and the higher-ranked loser loses `multiplier` times the base loss.
  */
-export const RANK_GAP_XP = { MIN_RATIO: 2, MAX_MULTIPLIER: 3 } as const;
+export const RANK_GAP_XP_MULTIPLIERS = [
+  { ratio: 3, multiplier: 3 },
+  { ratio: 2, multiplier: 2 },
+] as const;
+
+/**
+ * Each side's CP is counted as at least one base win when finding the upset
+ * ratio, so a side on 0 or negative CP can still score an upset, while a gap
+ * of a few CP near zero does not count.
+ */
+export const UPSET_CP_FLOOR = GAME_XP_BASE.WIN;
+
+/** The upset ratio: the loser's CP over the winner's, each floored at {@link UPSET_CP_FLOOR}. */
+export const getUpsetRatio = (
+  combinedWinnerXp: number,
+  combinedLoserXp: number,
+): number =>
+  Math.max(combinedLoserXp, UPSET_CP_FLOOR) /
+  Math.max(combinedWinnerXp, UPSET_CP_FLOOR);
 
 /**
  * The win-streak medals: a medal is earned when a run of wins reaches `streak`,
@@ -71,22 +94,20 @@ export const WIN_STREAK_MEDALS = [
   { streak: 7, field: "winStreak7" },
 ] as const;
 
-/** Winning a game by at least this many points (an Assassin) doubles its CP swing. */
+/** Winning a game by at least this many points earns the Assassin bonus. */
 export const DECISIVE_WIN_MARGIN = 10;
 
-/** How much a decisive (Assassin) win multiplies the game's CP swing. */
+/** The Assassin multiplier: that many times the base on top, for both sides. */
 export const DECISIVE_WIN_XP_MULTIPLIER = 2;
 
 /**
- * Long-distance multipliers by miles between a side's ladder home court and the
- * match court, furthest first: the first whose `miles` the distance reaches
- * applies. Under the shortest step is ×1 (no bonus).
+ * Long-distance multipliers by miles between the two sides' ladder home
+ * courts, furthest first: the first whose `miles` the distance reaches applies.
+ * Under the shortest step is ×0 (no bonus).
  */
 export const LONG_DISTANCE_XP_MULTIPLIERS = [
   { miles: 25, multiplier: 3 },
-  { miles: 20, multiplier: 2.5 },
   { miles: 15, multiplier: 2 },
-  { miles: 10, multiplier: 1.5 },
 ] as const;
 
 /**
@@ -100,39 +121,42 @@ export const BOUNTY_XP = [
   { streak: 3, xp: 50 },
 ] as const;
 
-/** The long-distance multiplier for this many miles (×1 when unknown). */
+/** The long-distance multiplier for this many miles (×0 when unknown). */
 export const getLongDistanceXpMultiplier = (
   miles: number | null | undefined,
 ): number =>
   typeof miles === "number" && Number.isFinite(miles)
     ? (LONG_DISTANCE_XP_MULTIPLIERS.find((step) => miles >= step.miles)
-        ?.multiplier ?? 1)
-    : 1;
+        ?.multiplier ?? 0)
+    : 0;
 
 /** The bounty CP for ending a run of this many consecutive match wins. */
 export const getBountyXp = (matchWinStreak: number): number =>
   BOUNTY_XP.find((step) => matchWinStreak >= step.streak)?.xp ?? 0;
 
-/** The streak multiplier for a run of `streak` games (wins or losses). */
+/** The multiplier for a run of `streak` games (wins or losses); ×0 below the table. */
 const streakMultiplier = (
   table: readonly { streak: number; multiplier: number }[],
   streak: number,
-) => table.find((step) => streak >= step.streak)?.multiplier ?? 1;
+) => table.find((step) => streak >= step.streak)?.multiplier ?? 0;
 
-/** The CP multiplier a win streak of this length earns. */
+/** The bonus multiplier a win streak of this length earns. */
 export const getWinStreakXpMultiplier = (streak: number) =>
   streakMultiplier(WIN_STREAK_XP_MULTIPLIERS, streak);
 
-/** The CP multiplier a losing streak of this length costs. */
+/** The extra multiplier a losing streak of this length costs. */
 export const getLossStreakXpMultiplier = (streak: number) =>
   streakMultiplier(LOSS_STREAK_XP_MULTIPLIERS, streak);
 
+/** The upset multiplier when the loser has `ratio` times the winner's CP. */
+export const getRankGapXpMultiplier = (ratio: number): number =>
+  RANK_GAP_XP_MULTIPLIERS.find((step) => ratio >= step.ratio)?.multiplier ?? 0;
+
 /**
- * Pure XP calculation shared by {@link calculatePlayerPerformance} and
- * {@link calculateTeamPerformance}. Returns the XP breakdown for a single game
- * without mutating anything, so callers decide where the result is applied
- * (participant / user / team) and can layer ladder-only bonuses on top of
- * `streakXp`.
+ * Pure CP calculation shared by {@link calculatePlayerPerformance} and the
+ * ladder team scoring. Every bonus is its multiplier times the base, added on
+ * top, so bonuses never multiply each other. Returns the breakdown for a single
+ * game without mutating anything.
  */
 export const computeGameXp = ({
   streakType,
@@ -141,41 +165,40 @@ export const computeGameXp = ({
   combinedLoserXp,
   winnerScore,
   loserScore,
-  distanceMultiplier = 1,
+  distanceMultiplier = 0,
 }: ComputeGameXpParams): GameXpBreakdown => {
   const won = streakType === "W";
-  const baseXP = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
-  const scoreDifference = winnerScore - loserScore;
+  const baseXp = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
 
-  const differenceMultiplier =
-    combinedWinnerXp > 0 ? combinedLoserXp / combinedWinnerXp : 1;
+  const ratio = getUpsetRatio(combinedWinnerXp, combinedLoserXp);
+  const rankMultiplier = Number.isFinite(ratio)
+    ? getRankGapXpMultiplier(ratio)
+    : 0;
 
-  const rankMultiplier =
-    differenceMultiplier < RANK_GAP_XP.MIN_RATIO
-      ? 0
-      : Math.min(differenceMultiplier, RANK_GAP_XP.MAX_MULTIPLIER);
-
-  const multiplier = won
+  const streakMultiplierValue = won
     ? getWinStreakXpMultiplier(streakCount)
     : getLossStreakXpMultiplier(-streakCount);
-  const streakXp = baseXP * multiplier;
-
-  const rankXpValue = streakXp * rankMultiplier;
-  const rankXp = isNaN(rankXpValue) ? 0 : rankXpValue;
-
-  // A decisive margin multiplies the game's XP swing: an extra reward for the
-  // winner, an extra penalty for the loser. streakXp already carries the sign
-  // (positive for a win, negative for a loss), so the bonus is streakXp times
-  // the extra multiplier for both sides.
-  const demonBonus =
-    scoreDifference >= DECISIVE_WIN_MARGIN
-      ? streakXp * (DECISIVE_WIN_XP_MULTIPLIER - 1)
+  const appliedDistance = won ? Math.max(0, distanceMultiplier) : 0;
+  const demonMultiplier =
+    winnerScore - loserScore >= DECISIVE_WIN_MARGIN
+      ? DECISIVE_WIN_XP_MULTIPLIER
       : 0;
 
-  const distanceBonus =
-    won && distanceMultiplier > 1 ? streakXp * (distanceMultiplier - 1) : 0;
+  const onTop = (multiplier: number) => (multiplier ? baseXp * multiplier : 0);
+  const streakBonus = onTop(streakMultiplierValue);
+  const rankXp = onTop(rankMultiplier);
+  const demonBonus = onTop(demonMultiplier);
+  const distanceBonus = onTop(appliedDistance);
 
-  const finalXp = streakXp + rankXp + demonBonus + distanceBonus;
-
-  return { streakXp, rankXp, demonBonus, distanceBonus, finalXp };
+  return {
+    baseXp,
+    streakMultiplier: streakMultiplierValue,
+    streakBonus,
+    rankMultiplier,
+    rankXp,
+    demonBonus,
+    distanceMultiplier: appliedDistance,
+    distanceBonus,
+    finalXp: baseXp + streakBonus + rankXp + demonBonus + distanceBonus,
+  };
 };

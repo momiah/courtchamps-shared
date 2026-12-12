@@ -75,7 +75,7 @@ export const scoreDoublesLadderGame = async ({
         homeCourt: teamA?.homeCourt,
         opponentHomeCourt: teamB?.homeCourt,
       })
-    : { distanceMultiplier: 1, distanceMiles: null };
+    : { distanceMultiplier: 0, distanceMiles: null };
 
   calculatePlayerPerformance(game, scoringParticipants, users, undefined, {
     distanceMultiplierFor: () => distanceMultiplier,
@@ -96,7 +96,6 @@ export const scoreDoublesLadderGame = async ({
     gameCp[winnerTeam.teamKey] = toLadderGameCp(
       teamXp.winner,
       winnerTeam.currentStreak,
-      distanceMultiplier,
     );
   }
   if (loserTeam.teamKey) {

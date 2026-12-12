@@ -65,7 +65,7 @@ export const scoreSinglesLadderGame = ({
 
   const distanceMultiplierFor = (userId: string | undefined) => {
     const p = participants.find((x) => x.userId === userId);
-    return withBonuses && p ? bonusesFor(p).distanceMultiplier : 1;
+    return withBonuses && p ? bonusesFor(p).distanceMultiplier : 0;
   };
   const gameCp: Record<string, LadderGameCp> = {};
   calculatePlayerPerformance(
@@ -77,11 +77,7 @@ export const scoreSinglesLadderGame = ({
       distanceMultiplierFor,
       onGameXp: (userId, breakdown, streakCount) => {
         if (!userId) return;
-        gameCp[userId] = toLadderGameCp(
-          breakdown,
-          streakCount,
-          distanceMultiplierFor(userId),
-        );
+        gameCp[userId] = toLadderGameCp(breakdown, streakCount);
       },
     },
   );

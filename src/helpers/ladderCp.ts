@@ -1,10 +1,6 @@
 import type { LadderGameCp } from "../types";
 
-import {
-  GAME_XP_BASE,
-  getLossStreakXpMultiplier,
-  getWinStreakXpMultiplier,
-} from "./computeGameXp";
+import { DECISIVE_WIN_XP_MULTIPLIER } from "./computeGameXp";
 import type { GameXpBreakdown } from "./computeGameXp";
 
 export const roundLadderCp = (cp: number): number =>
@@ -14,14 +10,16 @@ export const roundLadderCp = (cp: number): number =>
 export const toLadderGameCp = (
   breakdown: GameXpBreakdown,
   streakCount: number,
-  distanceMultiplier = 1,
 ): LadderGameCp => ({
   streakCount,
-  streakXp: roundLadderCp(breakdown.streakXp),
+  baseXp: breakdown.baseXp,
+  streakMultiplier: breakdown.streakMultiplier,
+  streakBonus: roundLadderCp(breakdown.streakBonus),
+  rankMultiplier: breakdown.rankMultiplier,
   rankXp: roundLadderCp(breakdown.rankXp),
   demonBonus: roundLadderCp(breakdown.demonBonus),
+  distanceMultiplier: breakdown.distanceMultiplier,
   distanceBonus: roundLadderCp(breakdown.distanceBonus),
-  distanceMultiplier: breakdown.distanceBonus > 0 ? distanceMultiplier : 1,
   finalXp: roundLadderCp(breakdown.finalXp),
 });
 
@@ -36,36 +34,39 @@ export type LadderGameCpLineKey =
 export interface LadderGameCpLine {
   key: LadderGameCpLineKey;
   value: number;
-  /** The multiplier behind a streak or long-distance line. */
+  /** The bonus multiplier: the line adds this many times the base. */
   multiplier?: number;
   /** The run length behind a streak line. */
   streak?: number;
 }
 
 /**
- * How a side's game CP adds up, in display order: the base win or loss CP,
- * then each part that changed it. Parts worth 0 CP are left out, and the
- * values always sum to `cp.finalXp`.
+ * How a side's game CP adds up, in display order: the base win or loss, then
+ * each bonus with its multiplier (each adds multiplier × base). Bonuses worth
+ * 0 CP are left out, and the values always sum to `cp.finalXp`.
  */
 export const getLadderGameCpLines = (cp: LadderGameCp): LadderGameCpLine[] => {
-  const won = cp.streakCount > 0;
-  const base = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
-  const run = Math.abs(cp.streakCount);
-  const lines: LadderGameCpLine[] = [{ key: won ? "win" : "loss", value: base }];
-  const streakValue = roundLadderCp(cp.streakXp - base);
-  if (streakValue !== 0) {
+  const won = cp.baseXp > 0;
+  const lines: LadderGameCpLine[] = [
+    { key: won ? "win" : "loss", value: cp.baseXp },
+  ];
+  if (cp.streakBonus !== 0) {
     lines.push({
       key: "streak",
-      value: streakValue,
-      streak: run,
-      multiplier: won
-        ? getWinStreakXpMultiplier(run)
-        : getLossStreakXpMultiplier(run),
+      value: cp.streakBonus,
+      streak: Math.abs(cp.streakCount),
+      multiplier: cp.streakMultiplier,
     });
   }
-  if (cp.rankXp !== 0) lines.push({ key: "upset", value: cp.rankXp });
+  if (cp.rankXp !== 0) {
+    lines.push({ key: "upset", value: cp.rankXp, multiplier: cp.rankMultiplier });
+  }
   if (cp.demonBonus !== 0) {
-    lines.push({ key: "assassin", value: cp.demonBonus });
+    lines.push({
+      key: "assassin",
+      value: cp.demonBonus,
+      multiplier: DECISIVE_WIN_XP_MULTIPLIER,
+    });
   }
   if (cp.distanceBonus !== 0) {
     lines.push({

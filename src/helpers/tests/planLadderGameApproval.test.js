@@ -110,12 +110,12 @@ describe("planLadderGameApproval", () => {
     const game = result.nextMatch.games[0];
     expect(game.cpBreakdown.a).toMatchObject({
       streakCount: 1,
-      streakXp: 20,
+      baseXp: 20,
       finalXp: 20,
     });
     expect(game.cpBreakdown.b).toMatchObject({
       streakCount: -1,
-      streakXp: -15,
+      baseXp: -15,
       finalXp: -15,
     });
     const winner = result.participants.find((p) => p.userId === "a");
