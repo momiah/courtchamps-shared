@@ -32,7 +32,7 @@ export interface AccountStrikes {
   unblocksAt: Date | null;
 }
 
-const addMonths = (date: Date, months: number): Date => {
+export const addMonths = (date: Date, months: number): Date => {
   const next = new Date(date.getTime());
   next.setUTCMonth(next.getUTCMonth() + months);
   return next;

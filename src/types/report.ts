@@ -145,12 +145,30 @@ export interface LadderReportCounts {
 }
 
 /**
- * A player's lifetime strike tally across all ladders, held on their global
- * profile. Record-only — it never disqualifies — kept for future use such as
- * player feedback scores.
+ * One upheld strike in a player's conduct history, keyed by the report that
+ * gave it so applying a report twice can't double-count and reverting removes
+ * exactly that entry. `at` is when it was upheld. `targetType` and `teamKey`
+ * say whether it was given to a doubles pair (shared between both players) or
+ * to one player.
+ */
+export interface ConductStrike {
+  reportId: string;
+  ladderId: string;
+  reason: DisqualificationReason;
+  targetType: ReportTargetType;
+  teamKey: string | null;
+  at: Date | string | { toDate: () => Date };
+}
+
+/**
+ * A player's lifetime strikes across all ladders, held on their global
+ * profile. It never disqualifies; it feeds the player rating. `history` holds
+ * the dated strikes the rating reads; strikes upheld before it existed are only
+ * in `strikes` until backfilled.
  */
 export interface ConductRecord {
   strikes: StrikeCounts;
+  history?: ConductStrike[];
   lastReportedAt?: Date | string;
 }
 

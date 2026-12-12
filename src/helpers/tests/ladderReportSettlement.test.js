@@ -84,7 +84,52 @@ describe("planReportStrikes", () => {
   it("adds a no-show strike to the ladder tally and the player's conduct", () => {
     const plan = planReportStrikes({ report: singlesReport(), counts: [undefined], users: [{ conduct: { note: "x" } }], mode: "apply", now });
     expect(plan.countUpdates).toEqual([{ userId: "b", ladderId: "L1", teamKey: null, strikes: { no_show: 1 }, updatedAt: now }]);
-    expect(plan.userUpdates).toEqual([{ conduct: { note: "x", strikes: { no_show: 1 }, lastReportedAt: now } }]);
+    expect(plan.userUpdates).toEqual([
+      {
+        conduct: {
+          note: "x",
+          strikes: { no_show: 1 },
+          history: [{ reportId: "r1", ladderId: "L1", reason: "no_show", targetType: "player", teamKey: null, at: now }],
+          lastReportedAt: now,
+        },
+      },
+    ]);
+  });
+
+  it("dates a doubles strike on both players with the pair's team key", () => {
+    const report = singlesReport({ reason: "cheating", target: { type: "team", userIds: ["b", "c"], teamKey: "b_c" } });
+    const plan = planReportStrikes({ report, counts: [undefined, undefined], users: [undefined, undefined], mode: "apply", now });
+    expect(plan.userUpdates.map((u) => u.conduct.history)).toEqual([
+      [{ reportId: "r1", ladderId: "L1", reason: "cheating", targetType: "team", teamKey: "b_c", at: now }],
+      [{ reportId: "r1", ladderId: "L1", reason: "cheating", targetType: "team", teamKey: "b_c", at: now }],
+    ]);
+  });
+
+  it("never records the same report twice in the history", () => {
+    const earlier = new Date("2026-10-01T00:00:00Z");
+    const existing = { reportId: "r1", ladderId: "L1", reason: "no_show", targetType: "player", teamKey: null, at: earlier };
+    const plan = planReportStrikes({ report: singlesReport(), counts: [undefined], users: [{ conduct: { strikes: { no_show: 1 }, history: [existing] } }], mode: "apply", now });
+    expect(plan.userUpdates[0].conduct.history).toEqual([{ ...existing, at: now }]);
+  });
+
+  it("removes only the reverted report's entry", () => {
+    const keep = { reportId: "r0", ladderId: "L0", reason: "abuse", targetType: "player", teamKey: null, at: now };
+    const drop = { reportId: "r1", ladderId: "L1", reason: "no_show", targetType: "player", teamKey: null, at: now };
+    const plan = planReportStrikes({
+      report: singlesReport(),
+      counts: [{ strikes: { no_show: 1 } }],
+      users: [{ conduct: { strikes: { no_show: 1, abuse: 1 }, history: [keep, drop] } }],
+      mode: "remove",
+      now,
+    });
+    expect(plan.countUpdates[0].strikes).toEqual({});
+    expect(plan.userUpdates[0].conduct).toMatchObject({ strikes: { abuse: 1 }, history: [keep] });
+  });
+
+  it("adds no strike or history for an 'other' report", () => {
+    const plan = planReportStrikes({ report: singlesReport({ reason: "other" }), counts: [{ strikes: { cheating: 1 } }], users: [{ conduct: { strikes: { cheating: 1 } } }], mode: "apply", now });
+    expect(plan.countUpdates[0].strikes).toEqual({ cheating: 1 });
+    expect(plan.userUpdates[0].conduct).toMatchObject({ strikes: { cheating: 1 }, history: [] });
   });
 });
 
