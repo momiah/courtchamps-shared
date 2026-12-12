@@ -70,6 +70,21 @@ export const RANK_GAP_XP_MULTIPLIERS = [
 ] as const;
 
 /**
+ * Each side's CP is counted as at least one base win when finding the upset
+ * ratio, so a side on 0 or negative CP can still score an upset, while a gap
+ * of a few CP near zero does not count.
+ */
+export const UPSET_CP_FLOOR = GAME_XP_BASE.WIN;
+
+/** The upset ratio: the loser's CP over the winner's, each floored at {@link UPSET_CP_FLOOR}. */
+export const getUpsetRatio = (
+  combinedWinnerXp: number,
+  combinedLoserXp: number,
+): number =>
+  Math.max(combinedLoserXp, UPSET_CP_FLOOR) /
+  Math.max(combinedWinnerXp, UPSET_CP_FLOOR);
+
+/**
  * The win-streak medals: a medal is earned when a run of wins reaches `streak`,
  * counted on the player, user or team in `field`.
  */
@@ -155,7 +170,7 @@ export const computeGameXp = ({
   const won = streakType === "W";
   const baseXp = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
 
-  const ratio = combinedWinnerXp > 0 ? combinedLoserXp / combinedWinnerXp : 1;
+  const ratio = getUpsetRatio(combinedWinnerXp, combinedLoserXp);
   const rankMultiplier = Number.isFinite(ratio)
     ? getRankGapXpMultiplier(ratio)
     : 0;

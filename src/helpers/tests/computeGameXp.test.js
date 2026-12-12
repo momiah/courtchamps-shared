@@ -7,6 +7,8 @@ import {
   LONG_DISTANCE_XP_MULTIPLIERS,
   getLongDistanceXpMultiplier,
   getRankGapXpMultiplier,
+  getUpsetRatio,
+  UPSET_CP_FLOOR,
   getWinStreakXpMultiplier,
   getLossStreakXpMultiplier,
   WIN_STREAK_MEDALS,
@@ -76,6 +78,25 @@ describe("computeGameXp", () => {
     ).toBe(-45);
   });
 
+  it("gives an upset to a winner on 0 or negative CP against a much stronger loser", () => {
+    const strong = UPSET_CP_FLOOR * 3;
+    expect(
+      computeGameXp({ ...base, combinedWinnerXp: 0, combinedLoserXp: strong })
+        .rankMultiplier,
+    ).toBe(3);
+    expect(
+      computeGameXp({ ...base, combinedWinnerXp: -60, combinedLoserXp: 500 })
+        .rankXp,
+    ).toBe(60);
+    expect(
+      computeGameXp({
+        ...base,
+        combinedWinnerXp: 0,
+        combinedLoserXp: UPSET_CP_FLOOR * 2 - 1,
+      }).rankMultiplier,
+    ).toBe(0);
+  });
+
   it("adds the long-distance multiplier times the base win, wins only", () => {
     const win = computeGameXp({ ...base, distanceMultiplier: 2 });
     expect(win.distanceBonus).toBe(40);
@@ -130,6 +151,13 @@ describe("game XP constants", () => {
     const smallest = RANK_GAP_XP_MULTIPLIERS[RANK_GAP_XP_MULTIPLIERS.length - 1];
     expect(getRankGapXpMultiplier(smallest.ratio - 0.01)).toBe(0);
     expect([2, 2.9, 3, 10].map(getRankGapXpMultiplier)).toEqual([2, 2, 3, 3]);
+  });
+
+  it("floors each side at UPSET_CP_FLOOR when finding the upset ratio", () => {
+    expect(getUpsetRatio(0, 0)).toBe(1);
+    expect(getUpsetRatio(-100, 0)).toBe(1);
+    expect(getUpsetRatio(-100, UPSET_CP_FLOOR * 3)).toBe(3);
+    expect(getUpsetRatio(100, 300)).toBe(3);
   });
 
   it("steps long distance by miles, none under the shortest step or when unknown", () => {
