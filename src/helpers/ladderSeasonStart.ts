@@ -9,6 +9,7 @@ import type { DerivedLadderDates } from "./ladderDates";
 import { LADDER_MIN_PLAYOFF_SIZE } from "./ladderPlayoffStructure";
 import { getLadderEntrantNoun } from "./ladderPreRegistrationDisplay";
 import { normalizeLadderStatus } from "./ladderStatus";
+import { ladderCopy, renderDefaultNotification } from "./notificationCatalogue";
 
 /** Entrants (players, or teams in doubles) a ladder needs for its season to start. */
 export const LADDER_MIN_ENTRANTS_TO_START = LADDER_MIN_PLAYOFF_SIZE;
@@ -121,10 +122,8 @@ type CopyLadder = Pick<Ladder, "name" | "ladderType">;
 
 export const getLadderSeasonStartedNotification = (
   ladder: CopyLadder,
-): LadderNotificationCopy => ({
-  title: "The season has started",
-  message: `${ladder.name} has started. Post or accept a match to start climbing the ladder.`,
-});
+): LadderNotificationCopy =>
+  ladderCopy(renderDefaultNotification("ladderSeason.started", { ladder: ladder.name }));
 
 export const getLadderSeasonExtendedNotification = (
   ladder: CopyLadder,
@@ -132,15 +131,22 @@ export const getLadderSeasonExtendedNotification = (
 ): LadderNotificationCopy => {
   const noun = getLadderEntrantNoun(ladder.ladderType);
   const needed = getLadderEntrantsNeededToStart(entrantCount);
-  return {
-    title: "Season start moved back",
-    message: `${ladder.name} needs ${needed} more ${noun}${needed === 1 ? "" : "s"} to start, so the season now starts ${LADDER_SEASON_EXTENSION_DAYS} days later. Invite your friends to join. If fewer than ${LADDER_MIN_ENTRANTS_TO_START} ${noun}s have joined by then, the ladder will be cancelled and any entry fees refunded in full.`,
-  };
+  return ladderCopy(
+    renderDefaultNotification("ladderSeason.extended", {
+      ladder: ladder.name,
+      needed: `${needed} more ${noun}${needed === 1 ? "" : "s"}`,
+      extensionDays: LADDER_SEASON_EXTENSION_DAYS,
+      minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${noun}s`,
+    }),
+  );
 };
 
 export const getLadderSeasonCancelledNotification = (
   ladder: CopyLadder,
-): LadderNotificationCopy => ({
-  title: "Ladder cancelled",
-  message: `${ladder.name} has been cancelled because fewer than ${LADDER_MIN_ENTRANTS_TO_START} ${getLadderEntrantNoun(ladder.ladderType)}s joined before the season start. If you paid an entry fee, it will be refunded to you in full.`,
-});
+): LadderNotificationCopy =>
+  ladderCopy(
+    renderDefaultNotification("ladderSeason.cancelled", {
+      ladder: ladder.name,
+      minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${getLadderEntrantNoun(ladder.ladderType)}s`,
+    }),
+  );
