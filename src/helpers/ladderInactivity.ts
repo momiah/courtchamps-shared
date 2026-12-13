@@ -7,6 +7,7 @@ import { isCashLadder } from "./ladderPreRegistrationDisplay";
 import { LADDER_REGISTRATION_CLOSE_DAYS } from "./ladderDates";
 import { isLadderSeasonStarted } from "./ladderSeasonStart";
 import { ladderCopy, renderDefaultNotification } from "./notificationCatalogue";
+import type { NotificationVars } from "./notificationCatalogue";
 
 /**
  * Days before registration closes when entrants without a completed match are
@@ -151,26 +152,41 @@ const MATCHES_NEEDED =
     ? "a match"
     : `${LADDER_INACTIVITY_MIN_COMPLETED_MATCHES} matches`;
 
+export const getLadderInactivityWarningVars = (
+  ladder: Pick<Ladder, "name">,
+  daysLeft: number,
+): NotificationVars<"ladderSeason.inactivityWarning"> => ({
+  matchesNeeded: MATCHES_NEEDED,
+  ladder: ladder.name,
+  days: `${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+});
+
+export const getLadderInactivityRemovalVars = (
+  ladder: Pick<Ladder, "name">,
+): NotificationVars<"ladderSeason.inactivityRemoved"> => ({
+  matchesNeeded: MATCHES_NEEDED,
+  ladder: ladder.name,
+});
+
 export const getLadderInactivityWarning = (
   ladder: Pick<Ladder, "name">,
   daysLeft: number,
 ): { title: string; message: string } =>
   ladderCopy(
-    renderDefaultNotification("ladderSeason.inactivityWarning", {
-      matchesNeeded: MATCHES_NEEDED,
-      ladder: ladder.name,
-      days: `${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
-    }),
+    renderDefaultNotification(
+      "ladderSeason.inactivityWarning",
+      getLadderInactivityWarningVars(ladder, daysLeft),
+    ),
   );
 
 export const getLadderInactivityRemoval = (
   ladder: Pick<Ladder, "name">,
 ): { title: string; message: string } =>
   ladderCopy(
-    renderDefaultNotification("ladderSeason.inactivityRemoved", {
-      matchesNeeded: MATCHES_NEEDED,
-      ladder: ladder.name,
-    }),
+    renderDefaultNotification(
+      "ladderSeason.inactivityRemoved",
+      getLadderInactivityRemovalVars(ladder),
+    ),
   );
 
 /** What a player removed for inactivity sees instead of Join. */
