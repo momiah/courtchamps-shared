@@ -10,6 +10,7 @@ import { LADDER_MIN_PLAYOFF_SIZE } from "./ladderPlayoffStructure";
 import { getLadderEntrantNoun } from "./ladderPreRegistrationDisplay";
 import { normalizeLadderStatus } from "./ladderStatus";
 import { ladderCopy, renderDefaultNotification } from "./notificationCatalogue";
+import type { NotificationVars } from "./notificationCatalogue";
 
 /** Entrants (players, or teams in doubles) a ladder needs for its season to start. */
 export const LADDER_MIN_ENTRANTS_TO_START = LADDER_MIN_PLAYOFF_SIZE;
@@ -120,33 +121,50 @@ export interface LadderNotificationCopy {
 
 type CopyLadder = Pick<Ladder, "name" | "ladderType">;
 
+export const getLadderSeasonStartedVars = (
+  ladder: CopyLadder,
+): NotificationVars<"ladderSeason.started"> => ({ ladder: ladder.name });
+
+export const getLadderSeasonExtendedVars = (
+  ladder: CopyLadder,
+  entrantCount: number,
+): NotificationVars<"ladderSeason.extended"> => {
+  const noun = getLadderEntrantNoun(ladder.ladderType);
+  const needed = getLadderEntrantsNeededToStart(entrantCount);
+  return {
+    ladder: ladder.name,
+    needed: `${needed} more ${noun}${needed === 1 ? "" : "s"}`,
+    extensionDays: LADDER_SEASON_EXTENSION_DAYS,
+    minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${noun}s`,
+  };
+};
+
+export const getLadderSeasonCancelledVars = (
+  ladder: CopyLadder,
+): NotificationVars<"ladderSeason.cancelled"> => ({
+  ladder: ladder.name,
+  minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${getLadderEntrantNoun(ladder.ladderType)}s`,
+});
+
 export const getLadderSeasonStartedNotification = (
   ladder: CopyLadder,
 ): LadderNotificationCopy =>
-  ladderCopy(renderDefaultNotification("ladderSeason.started", { ladder: ladder.name }));
+  ladderCopy(renderDefaultNotification("ladderSeason.started", getLadderSeasonStartedVars(ladder)));
 
 export const getLadderSeasonExtendedNotification = (
   ladder: CopyLadder,
   entrantCount: number,
-): LadderNotificationCopy => {
-  const noun = getLadderEntrantNoun(ladder.ladderType);
-  const needed = getLadderEntrantsNeededToStart(entrantCount);
-  return ladderCopy(
-    renderDefaultNotification("ladderSeason.extended", {
-      ladder: ladder.name,
-      needed: `${needed} more ${noun}${needed === 1 ? "" : "s"}`,
-      extensionDays: LADDER_SEASON_EXTENSION_DAYS,
-      minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${noun}s`,
-    }),
+): LadderNotificationCopy =>
+  ladderCopy(
+    renderDefaultNotification(
+      "ladderSeason.extended",
+      getLadderSeasonExtendedVars(ladder, entrantCount),
+    ),
   );
-};
 
 export const getLadderSeasonCancelledNotification = (
   ladder: CopyLadder,
 ): LadderNotificationCopy =>
   ladderCopy(
-    renderDefaultNotification("ladderSeason.cancelled", {
-      ladder: ladder.name,
-      minimum: `${LADDER_MIN_ENTRANTS_TO_START} ${getLadderEntrantNoun(ladder.ladderType)}s`,
-    }),
+    renderDefaultNotification("ladderSeason.cancelled", getLadderSeasonCancelledVars(ladder)),
   );

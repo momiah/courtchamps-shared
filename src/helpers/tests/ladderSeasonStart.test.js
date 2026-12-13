@@ -6,6 +6,7 @@ import {
   getLadderEntrantsToStart,
   getLadderSeasonCancelledNotification,
   getLadderSeasonExtendedNotification,
+  getLadderSeasonExtendedVars,
   getLadderSeasonStartStep,
   getLadderSeasonStartUpdate,
   getLadderSeasonStartedNotification,
@@ -134,6 +135,15 @@ describe("season start notifications", () => {
     expect(getLadderSeasonExtendedNotification(singles, 127).message).toContain(
       "needs 1 more player to start",
     );
+  });
+
+  it("gives the extension's wording as catalogue vars", () => {
+    expect(getLadderSeasonExtendedVars(doubles, 100)).toEqual({
+      ladder: "London Doubles",
+      needed: "28 more teams",
+      extensionDays: 14,
+      minimum: "128 teams",
+    });
   });
 
   it("explains a cancellation before the season start", () => {
