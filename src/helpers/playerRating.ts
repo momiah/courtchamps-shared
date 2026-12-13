@@ -12,13 +12,8 @@ export const PLAYER_RATING_MIN_MATCHES = 5;
 /** Reliability divides by at least this many matches, so one early no-show can't sink a new player. */
 export const RELIABILITY_MIN_DIVISOR = 10;
 
-/** A strike counts in full for this long after it was upheld, then at {@link AGED_STRIKE_WEIGHT}. */
-export const RATING_FULL_WEIGHT_MONTHS = ACCOUNT_STRIKE_MONTHS;
-
-/** A no-show stops counting towards reliability this long after it was upheld. Conduct strikes never stop counting. */
-export const NO_SHOW_RATING_MONTHS = 24;
-
-export const AGED_STRIKE_WEIGHT = 0.5;
+/** A strike counts towards a rating for this long after it was upheld, then drops off entirely. */
+export const RATING_WINDOW_MONTHS = ACCOUNT_STRIKE_MONTHS;
 
 /**
  * Share of a doubles-pair strike that lands on each player's own rating. A pair
@@ -61,23 +56,7 @@ export const RATING_BAND_LABELS: Record<RatingBand, string> = {
 
 export const PLAYER_RATING_DISCLAIMER = "Based on ladder matches only.";
 
-/** One strike that is still affecting a rating, and how much. */
-export interface RatingFactor {
-  reportId: string;
-  ladderId: string;
-  reason: DisqualificationReason;
-  at: Date;
-  /** A doubles-pair strike split between both players. */
-  shared: boolean;
-  /** Share times recency: 1 is a full, recent, individual strike. */
-  weight: number;
-  /** No-shows: weighted no-shows counted. Conduct: points lost. */
-  impact: number;
-  /** When it drops to {@link AGED_STRIKE_WEIGHT}. */
-  agesAt: Date;
-  /** When it stops counting; null for conduct strikes. */
-  expiresAt: Date | null;
-}
+export type RatingStrikeCounts = Record<DisqualificationReason, number>;
 
 export interface Rating {
   /** `new` until {@link PLAYER_RATING_MIN_MATCHES} ladder matches are played. */
@@ -91,15 +70,11 @@ export interface Rating {
   cappedByConduct: boolean;
   /** Null while `new`. */
   reliability: number | null;
-  /** No-shows still counting (not weighted). */
-  noShows: number;
   /** Shown even while `new`: it is a deduction, not a rate, so it needs no sample. */
   conduct: number;
   conductPointsLost: number;
-  /** Every strike still counting, newest first. */
-  factors: RatingFactor[];
-  /** The next time a strike ages or expires and the rating improves; null if none will. */
-  nextChangeAt: Date | null;
+  /** Upheld strikes in the last {@link RATING_WINDOW_MONTHS} months, by reason. */
+  counts: RatingStrikeCounts;
 }
 
 const STRIKE_REASONS = new Set<string>(Object.values(DISQUALIFICATION_REASONS));
@@ -126,6 +101,11 @@ const dedupe = (entries: ConductStrike[]): ConductStrike[] => {
   });
 };
 
+const emptyCounts = (): RatingStrikeCounts =>
+  Object.fromEntries(
+    Object.values(DISQUALIFICATION_REASONS).map((reason) => [reason, 0]),
+  ) as RatingStrikeCounts;
+
 const rate = ({
   entries,
   share,
@@ -138,45 +118,25 @@ const rate = ({
   now: Date;
 }): Rating => {
   const nowMs = now.getTime();
-  const factors: RatingFactor[] = [];
+  const windowStartMs = addMonths(now, -RATING_WINDOW_MONTHS).getTime();
+  const counts = emptyCounts();
+  let weightedNoShows = 0;
+  let conductPointsLost = 0;
   for (const entry of entries) {
     const ms = toMs(entry.at as Parameters<typeof toMs>[0]);
-    if (ms === null || ms > nowMs) continue;
-    const at = new Date(ms);
-    const isNoShow = entry.reason === DISQUALIFICATION_REASONS.NO_SHOW;
-    const agesAt = addMonths(at, RATING_FULL_WEIGHT_MONTHS);
-    const expiresAt = isNoShow ? addMonths(at, NO_SHOW_RATING_MONTHS) : null;
-    if (expiresAt && nowMs >= expiresAt.getTime()) continue;
-    const entryShare = share(entry);
-    const weight =
-      entryShare * (nowMs >= agesAt.getTime() ? AGED_STRIKE_WEIGHT : 1);
-    factors.push({
-      reportId: entry.reportId,
-      ladderId: entry.ladderId,
-      reason: entry.reason,
-      at,
-      shared: entryShare < 1,
-      weight,
-      impact: isNoShow
-        ? weight
-        : CONDUCT_STRIKE_POINTS[entry.reason as ConductReason] * weight,
-      agesAt,
-      expiresAt,
-    });
+    if (ms === null || ms > nowMs || ms <= windowStartMs) continue;
+    counts[entry.reason] += 1;
+    if (entry.reason === DISQUALIFICATION_REASONS.NO_SHOW) {
+      weightedNoShows += share(entry);
+    } else {
+      conductPointsLost +=
+        CONDUCT_STRIKE_POINTS[entry.reason as ConductReason] * share(entry);
+    }
   }
-  factors.sort((a, b) => b.at.getTime() - a.at.getTime());
 
   const matches = Number.isFinite(matchesPlayed)
     ? Math.max(0, Math.floor(matchesPlayed))
     : 0;
-  const noShowFactors = factors.filter(
-    (factor) => factor.reason === DISQUALIFICATION_REASONS.NO_SHOW,
-  );
-  const weightedNoShows = noShowFactors.reduce((sum, f) => sum + f.impact, 0);
-  const conductPointsLost = factors
-    .filter((factor) => factor.reason !== DISQUALIFICATION_REASONS.NO_SHOW)
-    .reduce((sum, f) => sum + f.impact, 0);
-
   const reliabilityRaw = clamp(
     100 * (1 - weightedNoShows / Math.max(matches, RELIABILITY_MIN_DIVISOR)),
     0,
@@ -187,15 +147,6 @@ const rate = ({
   const ceiling = conductRaw + OVERALL_MAX_ABOVE_CONDUCT;
   const rated = matches >= PLAYER_RATING_MIN_MATCHES;
   const overall = rated ? Math.round(Math.min(blended, ceiling)) : null;
-
-  const nextChangeMs = factors
-    .map((factor) =>
-      nowMs < factor.agesAt.getTime()
-        ? factor.agesAt.getTime()
-        : (factor.expiresAt?.getTime() ?? null),
-    )
-    .filter((ms): ms is number => ms !== null && ms > nowMs)
-    .sort((a, b) => a - b)[0];
 
   return {
     status: rated ? "rated" : "new",
@@ -208,30 +159,34 @@ const rate = ({
         : (RATING_BANDS.find((entry) => overall >= entry.min)?.band ?? "poor"),
     cappedByConduct: rated && blended > ceiling,
     reliability: rated ? Math.round(reliabilityRaw) : null,
-    noShows: noShowFactors.length,
     conduct: Math.round(conductRaw),
     conductPointsLost: Math.round(conductPointsLost * 10) / 10,
-    factors,
-    nextChangeAt: nextChangeMs === undefined ? null : new Date(nextChangeMs),
+    counts,
   };
 };
 
+const inLadder = (ladderId: string | undefined) => (entry: ConductStrike) =>
+  ladderId === undefined || entry.ladderId === ladderId;
+
 /**
- * A player's own rating, from their `conduct.history` and their ladder matches
- * played (singles and doubles together). Pair strikes count at
- * {@link TEAM_STRIKE_SHARE}. Derived, never stored.
+ * A player's rating from their `conduct.history`. With `ladderId`, only that
+ * ladder's strikes count and `matchesPlayed` is that ladder's matches; without
+ * it, the global rating across every ladder (singles and doubles together).
+ * Pair strikes count at {@link TEAM_STRIKE_SHARE}. Derived, never stored.
  */
 export const getPlayerRating = ({
   history,
+  ladderId,
   matchesPlayed,
   now,
 }: {
   history: ConductStrike[] | null | undefined;
+  ladderId?: string;
   matchesPlayed: number;
   now: Date;
 }): Rating =>
   rate({
-    entries: dedupe(toEntries(history)),
+    entries: dedupe(toEntries(history).filter(inLadder(ladderId))),
     share: (entry) =>
       entry.targetType === REPORT_TARGET_TYPE.TEAM ? TEAM_STRIKE_SHARE : 1,
     matchesPlayed,
@@ -239,24 +194,30 @@ export const getPlayerRating = ({
   });
 
 /**
- * A doubles pair's rating: only strikes given while playing as `teamKey`, in
- * full, against the matches the pair played together. Pass both players'
+ * A doubles pair's rating on one ladder: only strikes given while playing as
+ * `teamKey` there, in full, against the matches the pair played together. Pass both players'
  * histories; a strike both carry counts once.
  */
 export const getTeamRating = ({
   histories,
+  ladderId,
   teamKey,
   matchesPlayed,
   now,
 }: {
   histories: (ConductStrike[] | null | undefined)[];
+  ladderId: string;
   teamKey: string;
   matchesPlayed: number;
   now: Date;
 }): Rating =>
   rate({
     entries: dedupe(
-      histories.flatMap(toEntries).filter((entry) => entry.teamKey === teamKey),
+      histories
+        .flatMap(toEntries)
+        .filter(
+          (entry) => entry.teamKey === teamKey && inLadder(ladderId)(entry),
+        ),
     ),
     share: () => 1,
     matchesPlayed,

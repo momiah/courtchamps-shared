@@ -443,9 +443,7 @@ export type { AccountStrike, AccountStrikeReport, AccountStrikes } from "./accou
 export {
   PLAYER_RATING_MIN_MATCHES,
   RELIABILITY_MIN_DIVISOR,
-  RATING_FULL_WEIGHT_MONTHS,
-  NO_SHOW_RATING_MONTHS,
-  AGED_STRIKE_WEIGHT,
+  RATING_WINDOW_MONTHS,
   TEAM_STRIKE_SHARE,
   CONDUCT_STRIKE_POINTS,
   RELIABILITY_WEIGHT,
@@ -457,7 +455,7 @@ export {
   getPlayerRating,
   getTeamRating,
 } from "./playerRating";
-export type { ConductReason, Rating, RatingBand, RatingFactor } from "./playerRating";
+export type { ConductReason, Rating, RatingBand, RatingStrikeCounts } from "./playerRating";
 export {
   getLadderRegistrationBlock,
   getTeamRegistrationBlock,

@@ -35,8 +35,8 @@ describe("getPlayerRating", () => {
       conduct: 85,
       overall: 88,
       band: "good",
-      noShows: 2,
       cappedByConduct: false,
+      counts: { no_show: 2, cheating: 1, harassment: 0, abuse: 0 },
     });
   });
 
@@ -46,8 +46,7 @@ describe("getPlayerRating", () => {
       reliability: 100,
       conduct: 100,
       band: "excellent",
-      factors: [],
-      nextChangeAt: null,
+      counts: { no_show: 0, cheating: 0, harassment: 0, abuse: 0 },
     });
   });
 
@@ -67,21 +66,30 @@ describe("getPlayerRating", () => {
     expect(getPlayerRating({ history: [strike("no_show")], matchesPlayed: 5, now }).reliability).toBe(90);
   });
 
-  it("halves strikes older than 12 months and drops no-shows after 24", () => {
+  it("counts strikes for 12 months, then drops them entirely", () => {
     const rating = getPlayerRating({
       history: [
-        strike("no_show", { at: monthsAgo(13) }),
-        strike("no_show", { at: monthsAgo(25) }),
-        strike("abuse", { at: monthsAgo(30) }),
+        strike("no_show", { at: monthsAgo(11, 25) }),
+        strike("no_show", { at: monthsAgo(12, 1) }),
+        strike("abuse", { at: monthsAgo(13) }),
       ],
       matchesPlayed: 10,
       now,
     });
-    expect(rating.noShows).toBe(1);
-    expect(rating.reliability).toBe(95);
-    expect(rating.conductPointsLost).toBe(12.5);
-    expect(rating.conduct).toBe(88);
-    expect(rating.factors.map((f) => f.weight)).toEqual([0.5, 0.5]);
+    expect(rating).toMatchObject({
+      reliability: 90,
+      conduct: 100,
+      counts: { no_show: 1, abuse: 0 },
+    });
+  });
+
+  it("scopes to one ladder when given a ladderId", () => {
+    const history = [strike("cheating"), strike("abuse", { ladderId: "L2" })];
+    expect(getPlayerRating({ history, ladderId: "L1", matchesPlayed: 10, now })).toMatchObject({
+      conduct: 85,
+      counts: { cheating: 1, abuse: 0 },
+    });
+    expect(getPlayerRating({ history, matchesPlayed: 10, now }).conduct).toBe(60);
   });
 
   it("caps overall at conduct + 10 so reliability can't mask misconduct", () => {
@@ -112,7 +120,7 @@ describe("getPlayerRating", () => {
       now,
     });
     expect(rating.reliability).toBe(95);
-    expect(rating.factors[0]).toMatchObject({ shared: true, weight: 0.5, impact: 0.5 });
+    expect(rating.counts.no_show).toBe(1);
   });
 
   it("counts a duplicated report once and ignores junk, future and undated entries", () => {
@@ -131,7 +139,7 @@ describe("getPlayerRating", () => {
       now,
     });
     expect(rating.conduct).toBe(85);
-    expect(rating.factors).toHaveLength(1);
+    expect(rating.counts.cheating).toBe(1);
   });
 
   it("reads Firestore timestamps and tolerates a bad match count or missing history", () => {
@@ -141,20 +149,8 @@ describe("getPlayerRating", () => {
       matchesPlayed: Number.NaN,
       now,
     });
-    expect(rating).toMatchObject({ matchesPlayed: 0, status: "new", noShows: 1 });
+    expect(rating).toMatchObject({ matchesPlayed: 0, status: "new", counts: { no_show: 1 } });
     expect(getPlayerRating({ history: undefined, matchesPlayed: -3, now }).matchesPlayed).toBe(0);
-  });
-
-  it("says when the rating next improves", () => {
-    const rating = getPlayerRating({
-      history: [strike("no_show", { at: monthsAgo(11) }), strike("cheating", { at: monthsAgo(13) })],
-      matchesPlayed: 10,
-      now,
-    });
-    const elevenMonthsAgo = monthsAgo(11);
-    elevenMonthsAgo.setUTCMonth(elevenMonthsAgo.getUTCMonth() + 12);
-    expect(rating.nextChangeAt).toEqual(elevenMonthsAgo);
-    expect(rating.factors[1].expiresAt).toBeNull();
   });
 });
 
@@ -164,13 +160,22 @@ describe("getTeamRating", () => {
     const rating = getTeamRating({
       histories: [
         [pairNoShow, strike("abuse", { teamKey: "a_c" }), strike("cheating")],
-        [{ ...pairNoShow }, strike("cheating", { teamKey: "a_b" })],
+        [
+          { ...pairNoShow },
+          strike("cheating", { teamKey: "a_b" }),
+          strike("abuse", { teamKey: "a_b", ladderId: "L2" }),
+        ],
       ],
+      ladderId: "L1",
       teamKey: "a_b",
       matchesPlayed: 10,
       now,
     });
-    expect(rating).toMatchObject({ reliability: 90, conduct: 85, noShows: 1, status: "rated" });
-    expect(rating.factors.every((f) => !f.shared && f.weight === 1)).toBe(true);
+    expect(rating).toMatchObject({
+      reliability: 90,
+      conduct: 85,
+      status: "rated",
+      counts: { no_show: 1, cheating: 1, abuse: 0 },
+    });
   });
 });
