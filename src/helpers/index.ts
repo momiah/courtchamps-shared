@@ -456,3 +456,25 @@ export {
   getLadderEntryShare,
   getLadderTeamEntryStatus,
 } from "./ladderEntryPayments";
+export {
+  NOTIFICATION_AREAS,
+  NOTIFICATION_CATALOGUE,
+  NOTIFICATION_KEYS,
+  NOTIFICATION_TEMPLATES_COLLECTION,
+  findUnknownPlaceholders,
+  getNotificationDefinition,
+  getTemplatePlaceholders,
+  isNotificationKey,
+  renderDefaultNotification,
+  renderNotification,
+} from "./notificationCatalogue";
+export type {
+  NotificationArea,
+  NotificationChannels,
+  NotificationDefinition,
+  NotificationKey,
+  NotificationSender,
+  NotificationTemplateOverride,
+  NotificationVars,
+  RenderedNotification,
+} from "./notificationCatalogue";

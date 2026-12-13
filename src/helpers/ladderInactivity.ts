@@ -6,6 +6,7 @@ import { toMs } from "./ladderAutoCancel";
 import { isCashLadder } from "./ladderPreRegistrationDisplay";
 import { LADDER_REGISTRATION_CLOSE_DAYS } from "./ladderDates";
 import { isLadderSeasonStarted } from "./ladderSeasonStart";
+import { ladderCopy, renderDefaultNotification } from "./notificationCatalogue";
 
 /**
  * Days before registration closes when entrants without a completed match are
@@ -153,17 +154,24 @@ const MATCHES_NEEDED =
 export const getLadderInactivityWarning = (
   ladder: Pick<Ladder, "name">,
   daysLeft: number,
-): { title: string; message: string } => ({
-  title: "Play a match to keep your place",
-  message: `Play ${MATCHES_NEEDED} in ${ladder.name} in the next ${daysLeft} day${daysLeft === 1 ? "" : "s"}, or you'll be removed from the ladder to make room for new players.`,
-});
+): { title: string; message: string } =>
+  ladderCopy(
+    renderDefaultNotification("ladderSeason.inactivityWarning", {
+      matchesNeeded: MATCHES_NEEDED,
+      ladder: ladder.name,
+      days: `${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+    }),
+  );
 
 export const getLadderInactivityRemoval = (
   ladder: Pick<Ladder, "name">,
-): { title: string; message: string } => ({
-  title: `Removed from ${ladder.name}`,
-  message: `You didn't play ${MATCHES_NEEDED} in ${ladder.name} in time, so you've been removed from the ladder. You can join again next season.`,
-});
+): { title: string; message: string } =>
+  ladderCopy(
+    renderDefaultNotification("ladderSeason.inactivityRemoved", {
+      matchesNeeded: MATCHES_NEEDED,
+      ladder: ladder.name,
+    }),
+  );
 
 /** What a player removed for inactivity sees instead of Join. */
 export const LADDER_INACTIVITY_REMOVED_LABEL = "Removed for inactivity";
