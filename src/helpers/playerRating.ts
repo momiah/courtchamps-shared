@@ -3,6 +3,7 @@ import {
   type DisqualificationReason,
 } from "../types/disqualification";
 import { REPORT_TARGET_TYPE, type ConductStrike } from "../types/report";
+import type { SportsmanshipRating } from "../types/sportsmanship";
 import { ACCOUNT_STRIKE_MONTHS, addMonths } from "./accountStrikes";
 import { toMs } from "./ladderAutoCancel";
 
@@ -31,8 +32,16 @@ export const CONDUCT_STRIKE_POINTS: Record<ConductReason, number> = {
   abuse: 25,
 };
 
-export const RELIABILITY_WEIGHT = 0.4;
-export const CONDUCT_WEIGHT = 0.6;
+/** Matches with a star rating needed before sportsmanship is shown and counts towards overall. */
+export const SPORTSMANSHIP_MIN_RATINGS = 5;
+
+/** Sportsmanship score per star, so 4 stars is 80 and 5 stars is 100. */
+export const SPORTSMANSHIP_POINTS_PER_STAR = 20;
+
+export const RATING_WEIGHTS = { reliability: 0.3, conduct: 0.4, sportsmanship: 0.3 } as const;
+
+/** Used until {@link SPORTSMANSHIP_MIN_RATINGS} matches have been rated. */
+export const RATING_WEIGHTS_WITHOUT_SPORTSMANSHIP = { reliability: 0.4, conduct: 0.6 } as const;
 
 /** Overall can't sit more than this far above conduct, so turning up can't mask misconduct. */
 export const OVERALL_MAX_ABOVE_CONDUCT = 10;
@@ -73,6 +82,11 @@ export interface Rating {
   /** Shown even while `new`: it is a deduction, not a rate, so it needs no sample. */
   conduct: number;
   conductPointsLost: number;
+  /** Null until {@link SPORTSMANSHIP_MIN_RATINGS} matches have been rated. */
+  sportsmanship: number | null;
+  /** Matches with at least one star rating in the window. */
+  sportsmanshipRatings: number;
+  sportsmanshipRatingsNeeded: number;
   /** Upheld strikes in the last {@link RATING_WINDOW_MONTHS} months, by reason. */
   counts: RatingStrikeCounts;
 }
@@ -101,6 +115,65 @@ const dedupe = (entries: ConductStrike[]): ConductStrike[] => {
   });
 };
 
+const toRatings = (history: unknown): SportsmanshipRating[] =>
+  Array.isArray(history)
+    ? (history as SportsmanshipRating[]).filter(
+        (entry) =>
+          !!entry &&
+          typeof entry.matchId === "string" &&
+          typeof entry.fromUserId === "string" &&
+          Number.isInteger(entry.stars) &&
+          entry.stars >= 1 &&
+          entry.stars <= 5,
+      )
+    : [];
+
+const dedupeRatings = (entries: SportsmanshipRating[]): SportsmanshipRating[] => {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const key = `${entry.matchId}:${entry.fromUserId}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+const inWindow = (at: unknown, now: Date) => {
+  const ms = toMs(at as Parameters<typeof toMs>[0]);
+  return (
+    ms !== null &&
+    ms <= now.getTime() &&
+    ms > addMonths(now, -RATING_WINDOW_MONTHS).getTime()
+  );
+};
+
+/** Each match's raters are averaged into one rating, then matches are averaged by `share`. */
+const scoreSportsmanship = (
+  ratings: SportsmanshipRating[],
+  share: (entry: { targetType: SportsmanshipRating["targetType"] }) => number,
+  now: Date,
+) => {
+  const byMatch = new Map<string, SportsmanshipRating[]>();
+  for (const entry of ratings) {
+    if (!inWindow(entry.at, now)) continue;
+    byMatch.set(entry.matchId, [...(byMatch.get(entry.matchId) ?? []), entry]);
+  }
+  let weightedStars = 0;
+  let totalWeight = 0;
+  for (const entries of byMatch.values()) {
+    const stars = entries.reduce((sum, entry) => sum + entry.stars, 0) / entries.length;
+    const weight = share(entries[0]);
+    weightedStars += stars * weight;
+    totalWeight += weight;
+  }
+  const count = byMatch.size;
+  const counted = count >= SPORTSMANSHIP_MIN_RATINGS && totalWeight > 0;
+  return {
+    count,
+    raw: counted ? (weightedStars / totalWeight) * SPORTSMANSHIP_POINTS_PER_STAR : null,
+  };
+};
+
 const emptyCounts = (): RatingStrikeCounts =>
   Object.fromEntries(
     Object.values(DISQUALIFICATION_REASONS).map((reason) => [reason, 0]),
@@ -108,23 +181,22 @@ const emptyCounts = (): RatingStrikeCounts =>
 
 const rate = ({
   entries,
+  ratings,
   share,
   matchesPlayed,
   now,
 }: {
   entries: ConductStrike[];
-  share: (entry: ConductStrike) => number;
+  ratings: SportsmanshipRating[];
+  share: (entry: { targetType: ConductStrike["targetType"] }) => number;
   matchesPlayed: number;
   now: Date;
 }): Rating => {
-  const nowMs = now.getTime();
-  const windowStartMs = addMonths(now, -RATING_WINDOW_MONTHS).getTime();
   const counts = emptyCounts();
   let weightedNoShows = 0;
   let conductPointsLost = 0;
   for (const entry of entries) {
-    const ms = toMs(entry.at as Parameters<typeof toMs>[0]);
-    if (ms === null || ms > nowMs || ms <= windowStartMs) continue;
+    if (!inWindow(entry.at, now)) continue;
     counts[entry.reason] += 1;
     if (entry.reason === DISQUALIFICATION_REASONS.NO_SHOW) {
       weightedNoShows += share(entry);
@@ -143,7 +215,14 @@ const rate = ({
     100,
   );
   const conductRaw = clamp(100 - conductPointsLost, 0, 100);
-  const blended = RELIABILITY_WEIGHT * reliabilityRaw + CONDUCT_WEIGHT * conductRaw;
+  const sportsmanship = scoreSportsmanship(ratings, share, now);
+  const blended =
+    sportsmanship.raw === null
+      ? RATING_WEIGHTS_WITHOUT_SPORTSMANSHIP.reliability * reliabilityRaw +
+        RATING_WEIGHTS_WITHOUT_SPORTSMANSHIP.conduct * conductRaw
+      : RATING_WEIGHTS.reliability * reliabilityRaw +
+        RATING_WEIGHTS.conduct * conductRaw +
+        RATING_WEIGHTS.sportsmanship * sportsmanship.raw;
   const ceiling = conductRaw + OVERALL_MAX_ABOVE_CONDUCT;
   const rated = matches >= PLAYER_RATING_MIN_MATCHES;
   const overall = rated ? Math.round(Math.min(blended, ceiling)) : null;
@@ -161,32 +240,39 @@ const rate = ({
     reliability: rated ? Math.round(reliabilityRaw) : null,
     conduct: Math.round(conductRaw),
     conductPointsLost: Math.round(conductPointsLost * 10) / 10,
+    sportsmanship: sportsmanship.raw === null ? null : Math.round(sportsmanship.raw),
+    sportsmanshipRatings: sportsmanship.count,
+    sportsmanshipRatingsNeeded: Math.max(0, SPORTSMANSHIP_MIN_RATINGS - sportsmanship.count),
     counts,
   };
 };
 
-const inLadder = (ladderId: string | undefined) => (entry: ConductStrike) =>
+const inLadder = (ladderId: string | undefined) => (entry: { ladderId: string }) =>
   ladderId === undefined || entry.ladderId === ladderId;
 
 /**
- * A player's rating from their `conduct.history`. With `ladderId`, only that
- * ladder's strikes count and `matchesPlayed` is that ladder's matches; without
- * it, the global rating across every ladder (singles and doubles together).
- * Pair strikes count at {@link TEAM_STRIKE_SHARE}. Derived, never stored.
+ * A player's rating from their `conduct.history` and the star ratings they
+ * received. With `ladderId`, only that ladder's strikes and ratings count and
+ * `matchesPlayed` is that ladder's matches; without it, the global rating
+ * across every ladder (singles and doubles together). Pair strikes and pair
+ * ratings count at {@link TEAM_STRIKE_SHARE}. Derived, never stored.
  */
 export const getPlayerRating = ({
   history,
+  ratings,
   ladderId,
   matchesPlayed,
   now,
 }: {
   history: ConductStrike[] | null | undefined;
+  ratings?: SportsmanshipRating[] | null;
   ladderId?: string;
   matchesPlayed: number;
   now: Date;
 }): Rating =>
   rate({
     entries: dedupe(toEntries(history).filter(inLadder(ladderId))),
+    ratings: dedupeRatings(toRatings(ratings).filter(inLadder(ladderId))),
     share: (entry) =>
       entry.targetType === REPORT_TARGET_TYPE.TEAM ? TEAM_STRIKE_SHARE : 1,
     matchesPlayed,
@@ -194,24 +280,32 @@ export const getPlayerRating = ({
   });
 
 /**
- * A doubles pair's rating on one ladder: only strikes given while playing as
- * `teamKey` there, in full, against the matches the pair played together. Pass both players'
- * histories; a strike both carry counts once.
+ * A doubles pair's rating on one ladder: only strikes and star ratings given
+ * while playing as `teamKey` there, in full, against the matches the pair
+ * played together. Pass both players' histories and ratings; an entry both
+ * carry counts once.
  */
 export const getTeamRating = ({
   histories,
+  ratings = [],
   ladderId,
   teamKey,
   matchesPlayed,
   now,
 }: {
   histories: (ConductStrike[] | null | undefined)[];
+  ratings?: (SportsmanshipRating[] | null | undefined)[];
   ladderId: string;
   teamKey: string;
   matchesPlayed: number;
   now: Date;
 }): Rating =>
   rate({
+    ratings: dedupeRatings(
+      ratings
+        .flatMap(toRatings)
+        .filter((entry) => entry.teamKey === teamKey && inLadder(ladderId)(entry)),
+    ),
     entries: dedupe(
       histories
         .flatMap(toEntries)

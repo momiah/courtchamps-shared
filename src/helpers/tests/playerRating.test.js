@@ -2,6 +2,7 @@ import {
   getPlayerRating,
   getTeamRating,
   PLAYER_RATING_MIN_MATCHES,
+  SPORTSMANSHIP_MIN_RATINGS,
 } from "../playerRating";
 
 const now = new Date("2026-11-19T09:00:00Z");
@@ -21,6 +22,18 @@ const strike = (reason, over = {}) => ({
   at: monthsAgo(1),
   ...over,
 });
+
+const rating = (stars, over = {}) => ({
+  matchId: `m${++seq}`,
+  ladderId: "L1",
+  fromUserId: "opp",
+  stars,
+  targetType: "player",
+  teamKey: null,
+  at: monthsAgo(1),
+  ...over,
+});
+const ratings = (...stars) => stars.map((n) => rating(n));
 
 describe("getPlayerRating", () => {
   it("scores the worked example: 2 no-shows in 25 matches and one cheating strike", () => {
@@ -177,5 +190,117 @@ describe("getTeamRating", () => {
       status: "rated",
       counts: { no_show: 1, cheating: 1, abuse: 0 },
     });
+  });
+});
+
+describe("sportsmanship", () => {
+  it("scores 20 points a star and weights it 0.3 / 0.4 / 0.3", () => {
+    const result = getPlayerRating({
+      history: [strike("no_show"), strike("no_show"), strike("cheating")],
+      ratings: ratings(5, 5, 4, 4, 4),
+      matchesPlayed: 25,
+      now,
+    });
+    expect(result).toMatchObject({
+      reliability: 92,
+      conduct: 85,
+      sportsmanship: 88,
+      sportsmanshipRatings: 5,
+      sportsmanshipRatingsNeeded: 0,
+      overall: 88,
+      band: "good",
+    });
+    expect(
+      getPlayerRating({ history: [], ratings: ratings(4, 4, 4, 4, 4), matchesPlayed: 10, now }),
+    ).toMatchObject({ sportsmanship: 80, overall: 94 });
+  });
+
+  it("hides sportsmanship and keeps the 0.4 / 0.6 overall until 5 matches are rated", () => {
+    const result = getPlayerRating({
+      history: [strike("no_show"), strike("no_show"), strike("cheating")],
+      ratings: ratings(1, 1, 1, 1),
+      matchesPlayed: 25,
+      now,
+    });
+    expect(result).toMatchObject({
+      sportsmanship: null,
+      sportsmanshipRatings: 4,
+      sportsmanshipRatingsNeeded: SPORTSMANSHIP_MIN_RATINGS - 4,
+      overall: 88,
+    });
+  });
+
+  it("averages both doubles raters into one rating for the match", () => {
+    const pair = (matchId, stars) =>
+      stars.map((n, i) =>
+        rating(n, { matchId, fromUserId: `opp${i}`, targetType: "team", teamKey: "a_b" }),
+      );
+    const result = getTeamRating({
+      histories: [[], []],
+      ratings: [
+        [...pair("d1", [5, 3]), ...pair("d2", [5, 5]), ...pair("d3", [4, 4]), ...pair("d4", [5, 5])],
+        [...pair("d1", [5, 3]), ...pair("d5", [3, 3]), rating(1, { teamKey: "a_c" })],
+      ],
+      ladderId: "L1",
+      teamKey: "a_b",
+      matchesPlayed: 10,
+      now,
+    });
+    expect(result).toMatchObject({ sportsmanshipRatings: 5, sportsmanship: 84 });
+  });
+
+  it("counts pair ratings at half on each partner's own rating", () => {
+    const result = getPlayerRating({
+      history: [],
+      ratings: [
+        ...ratings(5, 5, 5, 5),
+        rating(1, { targetType: "team", teamKey: "a_b" }),
+      ],
+      matchesPlayed: 10,
+      now,
+    });
+    expect(result.sportsmanship).toBe(91);
+  });
+
+  it("scopes ratings to one ladder and drops them after 12 months", () => {
+    const history = [
+      ...ratings(5, 5, 5, 5),
+      rating(5, { ladderId: "L2" }),
+      rating(1, { at: monthsAgo(12, 1) }),
+    ];
+    expect(getPlayerRating({ history: [], ratings: history, ladderId: "L1", matchesPlayed: 10, now }))
+      .toMatchObject({ sportsmanship: null, sportsmanshipRatings: 4 });
+    expect(getPlayerRating({ history: [], ratings: history, matchesPlayed: 10, now }))
+      .toMatchObject({ sportsmanship: 100, sportsmanshipRatings: 5 });
+  });
+
+  it("counts a rater once per match and ignores invalid stars", () => {
+    const repeat = rating(1);
+    const result = getPlayerRating({
+      history: [],
+      ratings: [
+        ...ratings(5, 5, 5, 5),
+        repeat,
+        { ...repeat, stars: 5 },
+        rating(0),
+        rating(6),
+        rating(4.5),
+        null,
+        { stars: 5 },
+      ],
+      matchesPlayed: 10,
+      now,
+    });
+    expect(result).toMatchObject({ sportsmanshipRatings: 5, sportsmanship: 84 });
+  });
+
+  it("caps overall at conduct + 10 even with perfect stars", () => {
+    const result = getPlayerRating({
+      history: [strike("abuse"), strike("harassment")],
+      ratings: ratings(5, 5, 5, 5, 5),
+      matchesPlayed: 50,
+      now,
+    });
+    expect(result).toMatchObject({ conduct: 55, sportsmanship: 100, overall: 65, cappedByConduct: true });
   });
 });
