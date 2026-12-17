@@ -1,4 +1,5 @@
 import { notificationTypes } from "../schema";
+import { LADDER_CANCELLED_REFUND } from "../legal/disclaimers";
 
 export const NOTIFICATION_TEMPLATES_COLLECTION = "notificationTemplates";
 
@@ -566,7 +567,7 @@ export const NOTIFICATION_CATALOGUE = {
     sentFrom: ["functions"],
     type: INFO.LADDER.TYPE,
     title: "Ladder cancelled",
-    message: "{ladder} has been cancelled because not enough players signed up before registration closed. If you paid an entry fee, it will be refunded to you in full.",
+    message: `{ladder} has been cancelled because not enough players signed up before registration closed. If you paid an entry fee, it will be ${LADDER_CANCELLED_REFUND}.`,
     vars: ["ladder"],
     example: { ladder: "London Padel Ladder" },
   }),
@@ -586,7 +587,7 @@ export const NOTIFICATION_CATALOGUE = {
     sentFrom: ["functions"],
     type: INFO.LADDER.TYPE,
     title: "Season start moved back",
-    message: "{ladder} needs {needed} to start, so the season now starts {extensionDays} days later. Invite your friends to join. If fewer than {minimum} have joined by then, the ladder will be cancelled and any entry fees refunded in full.",
+    message: `{ladder} needs {needed} to start, so the season now starts {extensionDays} days later. Invite your friends to join. If fewer than {minimum} have joined by then, the ladder will be cancelled and any entry fees ${LADDER_CANCELLED_REFUND}.`,
     vars: ["ladder", "needed", "extensionDays", "minimum"],
     example: { ladder: "London Padel Ladder", needed: "3 more players", extensionDays: "7", minimum: "8 players" },
   }),
@@ -596,7 +597,7 @@ export const NOTIFICATION_CATALOGUE = {
     sentFrom: ["functions"],
     type: INFO.LADDER.TYPE,
     title: "Ladder cancelled",
-    message: "{ladder} has been cancelled because fewer than {minimum} joined before the season start. If you paid an entry fee, it will be refunded to you in full.",
+    message: `{ladder} has been cancelled because fewer than {minimum} joined before the season start. If you paid an entry fee, it will be ${LADDER_CANCELLED_REFUND}.`,
     vars: ["ladder", "minimum"],
     example: { ladder: "London Padel Ladder", minimum: "8 players" },
   }),
