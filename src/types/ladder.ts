@@ -63,6 +63,12 @@ export interface Ladder {
   minRank: number;
   maxPlayers: number;
   /**
+   * Free ladders only: the season starts as soon as this many entrants have
+   * joined, with no start date, and is never moved back or cancelled. Unset
+   * (and on paid ladders) the season starts on seasonStartsAt.
+   */
+  startAtEntrants?: number;
+  /**
    * Free ladders only: how far from the nearest of the ladder's courts a
    * player may be to join. Unset means LADDER_ELIGIBILITY_RADIUS_MILES.
    */
@@ -92,6 +98,9 @@ export interface Ladder {
   /** Set when the ladder is cancelled, e.g. too few registrations. */
   cancelledAt?: Date;
   cancelledReason?: string;
+  /** A cancelled paid ladder whose entry fees are still to be refunded (by `settleLadderPayments`). */
+  entryRefundsDue?: boolean;
+  entryRefundsSettledAt?: Date | null;
   // Participants and teams live in the `ladderParticipants` / `ladderTeams`
   // subcollections under the ladder document, not embedded arrays, so a ladder
   // scales to thousands of players/teams without bloating the doc.
@@ -119,6 +128,7 @@ export type LadderInput = Pick<
   | "minRank"
   | "maxPlayers"
   | "eligibilityRadiusMiles"
+  | "startAtEntrants"
 >;
 
 /**

@@ -73,6 +73,10 @@ export interface TeamStats {
   averagePointDifference: number;
   currentStreak: number;
   demonWin: number;
+  /** Ladder games won with a long-distance multiplier above ×1. */
+  longDistanceWin?: number;
+  /** Ladder matches won that ended the opponent's run of match wins for a bounty. */
+  bountyWin?: number;
   highestLossStreak: number;
   highestWinStreak: number;
   lossesTo: Record<string, unknown>;

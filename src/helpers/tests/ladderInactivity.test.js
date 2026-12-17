@@ -11,6 +11,7 @@ import {
   getLadderInactivityRemovalMs,
   getLadderInactivityStep,
   getLadderInactivityWarning,
+  getLadderInactivityWarningVars,
   isCompletedLadderMatchFor,
   isWithinLadderInactivityJoinGrace,
   markLadderInactivityWarningSent,
@@ -148,6 +149,11 @@ describe("messages", () => {
       "Play a match in North London Singles in the next 3 days, or you'll be removed from the ladder to make room for new players.",
     );
     expect(getLadderInactivityWarning(ladder(), 1).message).toContain("in the next 1 day,");
+    expect(getLadderInactivityWarningVars(ladder(), 1)).toEqual({
+      matchesNeeded: "a match",
+      ladder: "North London Singles",
+      days: "1 day",
+    });
     expect(getLadderInactivityRemoval(ladder())).toEqual({
       title: "Removed from North London Singles",
       message:

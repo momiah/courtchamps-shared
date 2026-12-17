@@ -1,10 +1,13 @@
 import { LADDER_PLAYOFF_TIE_DAYS } from "../types/ladderPlayoff";
 import {
+  BOUNTY_XP,
   DECISIVE_WIN_MARGIN,
   DECISIVE_WIN_XP_MULTIPLIER,
   GAME_XP_BASE,
+  LONG_DISTANCE_XP_MULTIPLIERS,
   LOSS_STREAK_XP_MULTIPLIERS,
-  RANK_GAP_XP,
+  RANK_GAP_XP_MULTIPLIERS,
+  UPSET_CP_FLOOR,
   WIN_STREAK_XP_MULTIPLIERS,
 } from "../helpers/computeGameXp";
 import { getLadderInactivityRules } from "../helpers/ladderInactivity";
@@ -29,21 +32,27 @@ const days = (count: number) => `${count} day${count === 1 ? "" : "s"}`;
 const times = (count: number) =>
   count === 2 ? "twice" : count === 3 ? "three times" : `${count} times`;
 
-const multiplierVerb = (multiplier: number) =>
-  multiplier === 2 ? "doubles" : multiplier === 3 ? "triples" : `multiplies by ${multiplier}`;
+const joinList = (parts: string[]) =>
+  parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 
-const formatStreaks = (
-  table: readonly { streak: number; multiplier: number }[],
-  outcome: "wins" | "losses",
+const formatSteps = <T,>(
+  table: readonly T[],
+  threshold: (step: T) => number,
+  bonus: (step: T) => string,
+  first: (value: number) => string,
+  rest: (value: number) => string = (value) => `${value}`,
 ): string => {
-  const steps = [...table].sort((a, b) => a.streak - b.streak);
-  const parts = steps.map((step, index) => {
-    const last = index === steps.length - 1;
-    const count = index === 0 ? `${step.streak} ${outcome} in a row` : `${step.streak}`;
-    return `×${step.multiplier} for ${count}${last ? " or more" : ""}`;
-  });
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const steps = [...table].sort((a, b) => threshold(a) - threshold(b));
+  return joinList(
+    steps.map((step, index) => {
+      const value = threshold(step);
+      const label = index === 0 ? first(value) : rest(value);
+      return `${bonus(step)} ${label}${index === steps.length - 1 ? " or more" : ""}`;
+    }),
+  );
 };
+
+const plusTimes = (step: { multiplier: number }) => `+${step.multiplier}×`;
 
 /** The playoff and cash places for each ladder size, from LADDER_PLAYOFF_STRUCTURE. */
 export const getLadderPlayoffPlacesTable = (): LegalTable => {
@@ -63,7 +72,7 @@ export const getLadderPlayoffPlacesTable = (): LegalTable => {
   };
 };
 
-export const getLadderRules = (noun: Noun): LegalSection[] => [
+export const getLadderRules = (noun: Noun, startAtEntrants?: number): LegalSection[] => [
   {
     id: "how-ladders-work",
     title: "How ladders work",
@@ -77,7 +86,7 @@ export const getLadderRules = (noun: Noun): LegalSection[] => [
     title: "Registration",
     body: [
       "Join while registration is open.",
-      ...getLadderSeasonStartRules(noun),
+      ...getLadderSeasonStartRules(noun, startAtEntrants),
       "Paid ladders require the entry fee before you are added to the standings.",
     ],
   },
@@ -91,12 +100,14 @@ export const getLadderRules = (noun: Noun): LegalSection[] => [
     title: "How the standings work",
     body: [
       "Every ladder game you play wins or loses you Court Points (CP) on this ladder's standings.",
-      `A win earns ${GAME_XP_BASE.WIN} CP and a loss costs ${Math.abs(GAME_XP_BASE.LOSS)} CP, before multipliers.`,
+      `A win earns ${GAME_XP_BASE.WIN} CP and a loss costs ${Math.abs(GAME_XP_BASE.LOSS)} CP. Each bonus adds that base again, the number of times shown, on top.`,
       [
-        `Win streaks multiply what you earn: ${formatStreaks(WIN_STREAK_XP_MULTIPLIERS, "wins")}.`,
-        `Losing streaks multiply what you lose: ${formatStreaks(LOSS_STREAK_XP_MULTIPLIERS, "losses")}.`,
-        `Beating a higher-ranked ${noun}: if the ${noun} you beat has at least ${times(RANK_GAP_XP.MIN_RATIO)} your CP, you earn extra CP. The extra is your streak CP multiplied by the gap between you, up to ${times(RANK_GAP_XP.MAX_MULTIPLIER)}. They lose the same extra amount.`,
-        `Decisive win: winning a game by ${DECISIVE_WIN_MARGIN} or more points ${multiplierVerb(DECISIVE_WIN_XP_MULTIPLIER)} that game's CP, gained by the winner and lost by the loser.`,
+        `Win streaks: ${formatSteps(WIN_STREAK_XP_MULTIPLIERS, (step) => step.streak, plusTimes, (value) => `at ${value} wins in a row`, (value) => `at ${value}`)}.`,
+        `Losing streaks cost more: ${formatSteps(LOSS_STREAK_XP_MULTIPLIERS, (step) => step.streak, plusTimes, (value) => `at ${value} losses in a row`, (value) => `at ${value}`)}.`,
+        `Upsets: beat a ${noun} with at least ${joinList([...RANK_GAP_XP_MULTIPLIERS].sort((a, b) => a.ratio - b.ratio).map((step) => `${times(step.ratio)} your CP for +${step.multiplier}×`))}. They lose the same multiple of the base loss. Each side counts as at least ${UPSET_CP_FLOOR} CP.`,
+        `Decisive win: winning a game by ${DECISIVE_WIN_MARGIN} or more points adds +${DECISIVE_WIN_XP_MULTIPLIER}×, gained by the winner and lost by the loser.`,
+        `Long distance: a win adds ${joinList([...LONG_DISTANCE_XP_MULTIPLIERS].sort((a, b) => a.miles - b.miles).map((step) => `+${step.multiplier}× when your home courts are ${step.miles} miles or more apart`))}. Not in the playoffs.`,
+        `Bounty: ending another ${noun}'s run of match wins earns ${formatSteps(BOUNTY_XP, (step) => step.streak, (step) => `${step.xp} CP`, (value) => `for a run of ${value}`, (value) => `for ${value}`)}, once per match. Not in the playoffs.`,
       ],
       "The standings are ordered by CP, then number of wins, then points difference.",
       "You need at least one win to appear in the standings.",

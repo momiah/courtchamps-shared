@@ -5,13 +5,26 @@ export {
   GAME_XP_BASE,
   WIN_STREAK_XP_MULTIPLIERS,
   LOSS_STREAK_XP_MULTIPLIERS,
-  RANK_GAP_XP,
+  RANK_GAP_XP_MULTIPLIERS,
+  getRankGapXpMultiplier,
+  getUpsetRatio,
+  UPSET_CP_FLOOR,
   DECISIVE_WIN_MARGIN,
   DECISIVE_WIN_XP_MULTIPLIER,
   WIN_STREAK_MEDALS,
   getWinStreakXpMultiplier,
   getLossStreakXpMultiplier,
+  LONG_DISTANCE_XP_MULTIPLIERS,
+  BOUNTY_XP,
+  getLongDistanceXpMultiplier,
+  getBountyXp,
 } from "./computeGameXp";
+export {
+  getHomeCourtDistanceMiles,
+  getLadderMatchBonuses,
+  getMatchWinStreak,
+} from "./ladderMatchBonuses";
+export type { LadderMatchBonuses } from "./ladderMatchBonuses";
 export type { ComputeGameXpParams, GameXpBreakdown } from "./computeGameXp";
 export { transformDate } from "./dateTransform";
 export { calculateTournamentPrizePool } from "./calculateTournamentPrizePool";
@@ -76,7 +89,7 @@ export type {
   PlacementStatKey,
   PrizeLadder,
 } from "./ladderPrizes";
-export { PRO_LEVEL_THRESHOLDS, PRO_LEVEL_MAX, getProLevel } from "./proLevel";
+export { PRO_LEVEL_CURRENCY, PRO_LEVEL_THRESHOLDS, PRO_LEVEL_MAX, getProLevel } from "./proLevel";
 export { assignCourtForGameIndex } from "./advanceBrackets";
 export { isKnockoutComplete } from "./knockoutTopFour";
 export { getKnockoutTopFour } from "./knockoutTopFour";
@@ -193,7 +206,15 @@ export {
   ladderPlayoffTiesToFixtures,
 } from "./ladderPlayoffs";
 export type { LadderPlayoffEntrant } from "./ladderPlayoffs";
-export { roundLadderCp } from "./ladderCp";
+export {
+  getLadderGameCpLines,
+  roundLadderCp,
+  toLadderGameCp,
+} from "./ladderCp";
+export type {
+  LadderGameCpLine,
+  LadderGameCpLineKey,
+} from "./ladderCp";
 export {
   LADDER_FROZEN_MESSAGE,
   isLadderMatchPlayFrozen,
@@ -338,11 +359,17 @@ export {
   LADDER_MIN_ENTRANTS_TO_START,
   LADDER_SEASON_NOT_STARTED_MESSAGE,
   getLadderEntrantsNeededToStart,
-  getLadderRegistrationClosedCancelledNotification,
+  getLadderEntrantsToStart,
   getLadderSeasonCancelledNotification,
+  getLadderSeasonCancelledVars,
   getLadderSeasonExtendedNotification,
+  getLadderSeasonExtendedVars,
   getLadderSeasonStartStep,
+  getLadderSeasonStartUpdate,
   getLadderSeasonStartedNotification,
+  getLadderSeasonStartedVars,
+  isFillUpLadder,
+  isLadderSeasonStartDue,
   isLadderSeasonStarted,
 } from "./ladderSeasonStart";
 export type {
@@ -373,8 +400,10 @@ export {
   isWithinLadderInactivityJoinGrace,
   getInactiveLadderEntrants,
   getLadderInactivityRemoval,
+  getLadderInactivityRemovalVars,
   getLadderInactivityStep,
   getLadderInactivityWarning,
+  getLadderInactivityWarningVars,
   isCompletedLadderMatchFor,
   markLadderInactivityWarningSent,
 } from "./ladderInactivity";
@@ -416,3 +445,59 @@ export {
   getAccountStrikeWindowStart,
 } from "./accountStrikes";
 export type { AccountStrike, AccountStrikeReport, AccountStrikes } from "./accountStrikes";
+export {
+  PLAYER_RATING_MIN_MATCHES,
+  RELIABILITY_MIN_DIVISOR,
+  RATING_WINDOW_MONTHS,
+  TEAM_STRIKE_SHARE,
+  CONDUCT_STRIKE_POINTS,
+  SPORTSMANSHIP_MIN_RATINGS,
+  SPORTSMANSHIP_POINTS_PER_STAR,
+  RATING_WEIGHTS,
+  RATING_WEIGHTS_WITHOUT_SPORTSMANSHIP,
+  OVERALL_MAX_ABOVE_CONDUCT,
+  RATING_BANDS,
+  RATING_BAND_LABELS,
+  PLAYER_RATING_DISCLAIMER,
+  getPlayerRating,
+  getTeamRating,
+} from "./playerRating";
+export type { ConductReason, Rating, RatingBand, RatingStrikeCounts } from "./playerRating";
+export {
+  getLadderRegistrationBlock,
+  getTeamRegistrationBlock,
+} from "./ladderRegistration";
+export type {
+  LadderRegistrationBlock,
+  TeamRegistrationBlock,
+} from "./ladderRegistration";
+export {
+  toMinorUnits,
+  fromMinorUnits,
+  getLadderEntrantKey,
+  getLadderEntryRefundAmount,
+  getLadderEntryShare,
+  getLadderTeamEntryStatus,
+} from "./ladderEntryPayments";
+export {
+  NOTIFICATION_AREAS,
+  NOTIFICATION_CATALOGUE,
+  NOTIFICATION_KEYS,
+  NOTIFICATION_TEMPLATES_COLLECTION,
+  findUnknownPlaceholders,
+  getNotificationDefinition,
+  getTemplatePlaceholders,
+  isNotificationKey,
+  renderDefaultNotification,
+  renderNotification,
+} from "./notificationCatalogue";
+export type {
+  NotificationArea,
+  NotificationChannels,
+  NotificationDefinition,
+  NotificationKey,
+  NotificationSender,
+  NotificationTemplateOverride,
+  NotificationVars,
+  RenderedNotification,
+} from "./notificationCatalogue";

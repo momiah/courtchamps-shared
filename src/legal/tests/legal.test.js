@@ -61,11 +61,19 @@ describe("ladder rules", () => {
   it("explains CP from the scoring constants", () => {
     const standings = text("how-the-standings-work");
     expect(standings).toContain("A win earns 20 CP and a loss costs 15 CP");
-    expect(standings).toContain("×2 for 2 wins in a row, ×3 for 3, ×4 for 5 and ×5 for 7 or more");
-    expect(standings).toContain("×1.5 for 2 losses in a row, ×2 for 3, ×2.5 for 5 and ×3 for 7 or more");
-    expect(standings).toContain("at least twice your CP");
-    expect(standings).toContain("up to three times");
-    expect(standings).toContain("by 10 or more points doubles that game's CP");
+    expect(standings).toContain("+1× at 2 wins in a row, +2× at 3, +3× at 5 and +4× at 7 or more");
+    expect(standings).toContain("+1× at 3 losses in a row and +2× at 5 or more");
+    expect(standings).toContain("at least twice your CP for +2× and three times your CP for +3×");
+    expect(standings).toContain("by 10 or more points adds +2×");
+    expect(standings).toContain("+2× when your home courts are 15 miles or more apart");
+    expect(standings).toContain("50 CP for a run of 3, 80 CP for 5, 110 CP for 7 and 140 CP for 9 or more");
+  });
+
+  it("gives a fill-up ladder's start target instead of a start date", () => {
+    const registration = getLegalSectionText(
+      getLadderRules("player", 512).find((section) => section.id === "registration").body,
+    ).join(" ");
+    expect(registration).toContain("Matches open as soon as 512 players have joined");
   });
 
   it("refunds a cancelled ladder's platform fee too", () => {
@@ -78,7 +86,7 @@ describe("ladder rules", () => {
     const standings = getLegalSectionText(
       getLadderRules("team").find((section) => section.id === "how-the-standings-work").body,
     ).join(" ");
-    expect(standings).toContain("if the team you beat");
+    expect(standings).toContain("beat a team with at least twice your CP");
   });
 });
 
@@ -152,7 +160,7 @@ describe("ladder terms", () => {
     const refunds = getLegalSectionText(
       LADDER_TERMS.find((section) => section.id === "refunds").body,
     ).join(" ");
-    expect(refunds).toContain("at least 128 players or teams to start");
+    expect(refunds).toContain("A ladder with a start date needs at least 128 players or teams to start");
     expect(refunds).toContain(
       "every entry is refunded in full, including the 10% platform fee",
     );

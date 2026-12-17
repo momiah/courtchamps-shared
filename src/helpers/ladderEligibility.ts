@@ -18,7 +18,7 @@ export const LADDER_ELIGIBILITY_RADIUS_MILES = 40;
 export const LADDER_ELIGIBILITY_MAX_AGE_MS = 5 * 60 * 1000;
 export const LADDER_ELIGIBILITY_MAX_ACCURACY_METERS = 5000;
 
-const METERS_PER_MILE = 1609.344;
+export const METERS_PER_MILE = 1609.344;
 
 /**
  * ladderEligibility/{ladderId}_{userId}

@@ -73,6 +73,29 @@ export interface Game {
   videoCount?: number;
   autoApprovedAt?: Date | null;
   isThirdPlacePlayoff?: boolean;
+  /**
+   * Ladder only: the CP each side earned from this game and how, keyed by
+   * userId (singles) or teamKey (doubles). Written when the game is scored.
+   */
+  cpBreakdown?: Record<string, LadderGameCp>;
+}
+
+/**
+ * One side's CP for a ladder game, as {@link computeGameXp} scored it: the base
+ * plus each bonus, every bonus being its multiplier times the base.
+ */
+export interface LadderGameCp {
+  /** The side's run after this game: positive for wins, negative for losses. */
+  streakCount: number;
+  baseXp: number;
+  streakMultiplier: number;
+  streakBonus: number;
+  rankMultiplier: number;
+  rankXp: number;
+  demonBonus: number;
+  distanceMultiplier: number;
+  distanceBonus: number;
+  finalXp: number;
 }
 
 /** What a `gameVideos` doc is for. Only `game` videos appear in feeds. */

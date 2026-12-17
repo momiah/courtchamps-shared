@@ -12,12 +12,25 @@ import {
   DECISIVE_WIN_MARGIN,
   WIN_STREAK_MEDALS,
 } from "./computeGameXp";
+import type { GameXpBreakdown } from "./computeGameXp";
+
+export interface PlayerPerformanceOptions {
+  /** Ladder only: a winner's long-distance multiplier, by userId. */
+  distanceMultiplierFor?: (userId: string | undefined) => number;
+  /** Called with each player's scored breakdown and run after this game. */
+  onGameXp?: (
+    userId: string | undefined,
+    breakdown: GameXpBreakdown,
+    streakCount: number,
+  ) => void;
+}
 
 export const calculatePlayerPerformance = (
   game: Game,
   playersToUpdate: PlayersToUpdate,
   usersToUpdate: UsersToUpdate = [],
   competitionType?: CompetitionType,
+  options: PlayerPerformanceOptions = {},
 ) => {
   const date = game.date ?? "";
 
@@ -158,16 +171,23 @@ export const calculatePlayerPerformance = (
     winnerScore: number,
     loserScore: number,
   ): XpUpdateResult => {
-    const { finalXp } = computeGameXp({
+    const breakdown = computeGameXp({
       streakType,
       streakCount,
       combinedWinnerXp,
       combinedLoserXp,
       winnerScore,
       loserScore,
+      distanceMultiplier: options.distanceMultiplierFor?.(player.userId) ?? 0,
     });
+    const { finalXp, distanceBonus } = breakdown;
+    options.onGameXp?.(player.userId, breakdown, streakCount);
 
     player.prevGameXP = finalXp;
+    if (distanceBonus > 0) {
+      player.longDistanceWin = (player.longDistanceWin ?? 0) + 1;
+      if (user) user.longDistanceWin = (user.longDistanceWin ?? 0) + 1;
+    }
 
     if (user) {
       user.XP += finalXp;

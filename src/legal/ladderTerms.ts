@@ -118,7 +118,8 @@ export const LADDER_TERMS: LegalSection[] = numberLegalSections([
         "the season start date and the playoff start date",
         "the payout table for each ladder size",
       ],
-      `The season starts ${LADDER_SEASON_START_DAYS} days after registration opens. If too few players have joined by then, the start may move back once, by ${LADDER_SEASON_EXTENSION_DAYS} days.`,
+      `On a ladder with a start date, the season starts ${LADDER_SEASON_START_DAYS} days after registration opens. If too few players have joined by then, the start may move back once, by ${LADDER_SEASON_EXTENSION_DAYS} days.`,
+      "A fill-up ladder has no start date: its season starts as soon as the number of players or teams it shows have joined.",
       `Registration closes ${LADDER_REGISTRATION_CLOSE_DAYS} days after the season starts. The playoffs start ${LADDER_PLAYOFF_START_DAYS} days after the season starts.`,
     ],
   },
@@ -217,7 +218,7 @@ export const LADDER_TERMS: LegalSection[] = numberLegalSections([
     id: "refunds",
     title: "Refunds & cancellations",
     body: [
-      `A ladder needs at least ${formatCount(LADDER_MIN_ENTRANTS_TO_START)} players or teams to start. If fewer have joined by the season start, the start moves back ${LADDER_SEASON_EXTENSION_DAYS} days, once.`,
+      `A ladder with a start date needs at least ${formatCount(LADDER_MIN_ENTRANTS_TO_START)} players or teams to start. If fewer have joined by the season start, the start moves back ${LADDER_SEASON_EXTENSION_DAYS} days, once.`,
       `If there are still too few, the ladder is cancelled and every entry is ${LADDER_CANCELLED_REFUND}.`,
       `If a ladder is cancelled for any other reason before it begins, paid entries are ${LADDER_CANCELLED_REFUND}.`,
       "Once a ladder has started, you have the right for refund before you play your first match.",

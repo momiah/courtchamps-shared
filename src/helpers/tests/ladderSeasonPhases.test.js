@@ -77,3 +77,27 @@ describe("getLadderSeasonStartRules", () => {
     ]);
   });
 });
+
+describe("fill-up ladders", () => {
+  it("shows the start target instead of the start window", () => {
+    const [registration] = getLadderSeasonPhases({
+      noun: "player",
+      playoffSpots: 128,
+      isPaid: false,
+      startAtEntrants: 512,
+    });
+    expect(registration).toEqual({
+      key: LADDER_SEASON_PHASE.REGISTRATION_OPEN,
+      label: "Registration Open",
+      length: "Until 512 join",
+      text: "Play starts as soon as 512 players have joined. There's no deadline: the ladder waits until it fills.",
+    });
+  });
+
+  it("explains the fill-up start in the rules", () => {
+    expect(getLadderSeasonStartRules("player", 512)).toEqual([
+      "Matches open as soon as 512 players have joined. There is no start date: the ladder waits until it fills.",
+      "Registration stays open for the first 60 days of the season.",
+    ]);
+  });
+});
