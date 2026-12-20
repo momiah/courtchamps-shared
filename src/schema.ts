@@ -423,6 +423,10 @@ export const notificationTypes = {
       ROUTE: "GameDisputeScreen",
       TYPE: "ladder-dispute",
     },
+    LADDER_MATCH_RATING: {
+      ROUTE: "MatchFeedback",
+      TYPE: "ladder-match-rating",
+    },
   },
   WELCOME: {
     TYPE: "welcome",

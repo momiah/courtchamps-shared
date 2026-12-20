@@ -40,3 +40,12 @@ export interface SportsmanshipRating {
   teamKey: string | null;
   at: Date | string | { toDate: () => Date };
 }
+
+/**
+ * Star ratings a player has received, held on their profile as
+ * `users/{uid}.sportsmanship`. Written by Cloud Functions once a match's
+ * ratings are released; feeds the Sportsmanship part of the player rating.
+ */
+export interface SportsmanshipRecord {
+  history?: SportsmanshipRating[];
+}
