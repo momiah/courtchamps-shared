@@ -501,3 +501,21 @@ export type {
   NotificationVars,
   RenderedNotification,
 } from "./notificationCatalogue";
+export {
+  SPORTSMANSHIP_RATING_WINDOW_HOURS,
+  SPORTSMANSHIP_RATINGS_SUBCOLLECTION,
+  SPORTSMANSHIP_POSITIVE_TAGS_FROM_STARS,
+  SPORTSMANSHIP_NEGATIVE_TAGS_UP_TO_STARS,
+  SPORTSMANSHIP_REPORT_NUDGE_UP_TO_STARS,
+  isValidSportsmanshipStars,
+  getSportsmanshipTagOptions,
+  getSportsmanshipRatingClosesAt,
+  isSportsmanshipRatingOpen,
+  getSportsmanshipOpponents,
+  planSportsmanshipRelease,
+} from "./sportsmanshipFeedback";
+export type {
+  SportsmanshipOpponents,
+  SportsmanshipRatingSubmission,
+  SportsmanshipRelease,
+} from "./sportsmanshipFeedback";

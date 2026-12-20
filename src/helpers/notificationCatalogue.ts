@@ -441,6 +441,34 @@ export const NOTIFICATION_CATALOGUE = {
     example: { court: "Padel Social Club", time: "18:00" },
   }),
 
+  "ladderMatch.ratePrompt": define({
+    area: NOTIFICATION_AREAS.LADDER_MATCHES,
+    description: "Sent to every player when a ladder match is played out, asking them to rate their opponent. Rating stays open for 72 hours.",
+    sentFrom: ["functions"],
+    type: INFO.LADDER_MATCH_RATING.TYPE,
+    message: "Rate your match against {opponent}",
+    vars: ["opponent"],
+    example: { opponent: "Jordan & Dee" },
+  }),
+  "ladderMatch.ratingWaiting": define({
+    area: NOTIFICATION_AREAS.LADDER_MATCHES,
+    description: "Sent to the rated side when an opponent rates them and they haven't rated back yet. Ratings stay hidden until both sides have rated or 72 hours pass.",
+    sentFrom: ["functions"],
+    type: INFO.LADDER_MATCH_RATING.TYPE,
+    message: "{opponent} left you feedback. Rate them to see it.",
+    vars: ["opponent"],
+    example: { opponent: "Jordan & Dee" },
+  }),
+  "ladderMatch.ratingsRevealed": define({
+    area: NOTIFICATION_AREAS.LADDER_MATCHES,
+    description: "Sent to players who received feedback once a match's ratings unlock (everyone rated, or 72 hours passed).",
+    sentFrom: ["functions"],
+    type: INFO.LADDER_MATCH_RATING.TYPE,
+    message: "Your feedback from {opponent} is ready to see",
+    vars: ["opponent"],
+    example: { opponent: "Jordan & Dee" },
+  }),
+
   "ladderDispute.opened": define({
     area: NOTIFICATION_AREAS.LADDER_DISPUTES,
     description: "Sent to everyone in the game when a player disputes a ladder score.",
