@@ -1,5 +1,6 @@
 import { LADDER_STATUS, TEAM_STATUS } from "../types";
 import type { TeamStats } from "../types";
+import { isFillUpLadder } from "./ladderSeasonStart";
 
 export type LadderRegistrationBlock = "closed" | "not_open" | "full";
 export type TeamRegistrationBlock =
@@ -25,6 +26,9 @@ export const getLadderRegistrationBlock = (
     registrationClosesAt?: DateLike;
     participantCount?: number;
     maxPlayers?: number;
+    entryFee?: number;
+    startAtEntrants?: number;
+    seasonStartedAt?: DateLike;
   },
   nowMs: number,
 ): LadderRegistrationBlock | null => {
@@ -33,8 +37,9 @@ export const getLadderRegistrationBlock = (
   }
   const opensAt = toMs(ladder.registrationOpensAt);
   if (opensAt !== null && nowMs < opensAt) return "not_open";
+  const waitingToFill = isFillUpLadder(ladder) && !ladder.seasonStartedAt;
   const closesAt = toMs(ladder.registrationClosesAt);
-  if (closesAt !== null && nowMs >= closesAt) return "closed";
+  if (!waitingToFill && closesAt !== null && nowMs >= closesAt) return "closed";
   if (
     (ladder.maxPlayers ?? 0) > 0 &&
     (ladder.participantCount ?? 0) >= (ladder.maxPlayers ?? 0)
