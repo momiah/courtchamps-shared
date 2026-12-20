@@ -5,3 +5,4 @@ export * from "./disclaimers";
 export * from "./ladderRules";
 export * from "./ladderTerms";
 export * from "./termsOfUse";
+export * from "./privacyPolicy";

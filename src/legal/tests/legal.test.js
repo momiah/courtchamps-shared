@@ -1,5 +1,8 @@
 import {
   LADDER_TERMS,
+  PRIVACY_POLICY,
+  PRIVACY_POLICY_URL,
+  PRIVACY_POLICY_VERSION_LINE,
   TERMS_OF_USE,
   TERMS_VERSION_LINE,
   getLadderPayoutTable,
@@ -16,6 +19,7 @@ const MAX_CHARS = 240;
 
 const documents = {
   "terms of use": TERMS_OF_USE,
+  "privacy policy": PRIVACY_POLICY,
   "ladder terms": LADDER_TERMS,
   "player rules": getLadderRules("player"),
   "team rules": getLadderRules("team"),
@@ -176,5 +180,24 @@ describe("disclaimers", () => {
 
   it("states the version and effective date", () => {
     expect(TERMS_VERSION_LINE).toBe("Version 1.0.0, effective 27 November 2026");
+  });
+});
+
+describe("privacy policy", () => {
+  it("lives on the Court Champs website", () => {
+    expect(PRIVACY_POLICY_URL).toBe("https://courtchamps.com/privacy");
+  });
+
+  it("states its own version and effective date", () => {
+    expect(PRIVACY_POLICY_VERSION_LINE).toBe("Version 1.0.0, effective 21 December 2026");
+  });
+
+  it("names the controller and the ICO", () => {
+    const text = PRIVACY_POLICY.flatMap((section) => getLegalSectionText(section.body)).join(" ");
+    expect(PRIVACY_POLICY[0].title).toBe("1. Who we are");
+    expect(text).toContain("Court Champs is the controller of your personal data");
+    expect(text).toContain("info@courtchamps.com");
+    expect(text).toContain("ico.org.uk");
+    expect(text).toContain("We do not store your coordinates");
   });
 });
