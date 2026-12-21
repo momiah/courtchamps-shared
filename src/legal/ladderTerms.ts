@@ -11,6 +11,7 @@ import { LADDER_PAYOUT_TABLES } from "../helpers/ladderPayoutStructure";
 import type { LadderPayoutBand } from "../helpers/ladderPayoutStructure";
 import { LADDER_PLAYOFF_SIZES } from "../helpers/ladderPlayoffStructure";
 import { ordinalPlace } from "../helpers/ladderPrizes";
+import { LADDER_PRIZE_CLAIM_MONTHS } from "../helpers/ladderPrizeClaim";
 import { LADDER_MIN_ENTRANTS_TO_START } from "../helpers/ladderSeasonStart";
 import { numberLegalSections } from "./blocks";
 import type { LegalSection, LegalTable } from "./blocks";
@@ -142,6 +143,8 @@ export const LADDER_TERMS: LegalSection[] = numberLegalSections([
       ...payoutTableBlocks(PAYOUT_STRUCTURE.PROGRESSIVE),
       "Prizes are distributed to qualifying finishers once the ladder completes and results are finalised.",
       "To receive a prize you must provide valid payout details and pass the identity check described under Eligibility.",
+      `You have ${LADDER_PRIZE_CLAIM_MONTHS} months from the date a cash prize becomes payable to do this. We will notify you when it becomes payable and remind you before the deadline.`,
+      "If you have not provided valid payout details and passed the identity check by the deadline, the cash prize is forfeited and retained by Court Champs.",
       "Everyone in the money is paid for the round they reached, including a player or team who loses on a walkover.",
       "In doubles, a team's prize is split equally between both players.",
       "If a playoff tie is void because neither side played:",
