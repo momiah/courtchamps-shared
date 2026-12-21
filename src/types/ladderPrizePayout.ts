@@ -25,6 +25,8 @@ export const LADDER_PRIZE_CASH_STATUS = {
   AWAITING_ACCOUNT: "awaitingAccount",
   /** The transfer failed; it is retried. */
   FAILED: "failed",
+  /** No bank details within the claim window; the cash is retained by Court Champs. */
+  FORFEITED: "forfeited",
 } as const;
 
 export type LadderPrizeCashStatus =
@@ -79,6 +81,10 @@ export interface LadderPrizePayout {
   /** Cash actually transferred so far, and the transfers that sent it. */
   cashSent?: number;
   transferIds?: string[];
+  /** When the cash started waiting for bank details; the claim window runs from here. */
+  cashDueSince?: Date | null;
+  /** Claim reminders already sent, by days left (LADDER_PRIZE_CLAIM_REMINDER_DAYS_LEFT). */
+  claimRemindersSent?: number[];
   /** Why the prize is held or kept, e.g. "Disqualified: 3 conduct strikes". */
   reason?: string | null;
   review?: LadderPrizeReview | null;
