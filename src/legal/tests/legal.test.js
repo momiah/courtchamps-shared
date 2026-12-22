@@ -153,6 +153,16 @@ describe("getLadderPayoutTable", () => {
 });
 
 describe("ladder terms", () => {
+  it("lets one card pay for only one entry in each ladder, partners' team entry aside", () => {
+    const fees = LADDER_TERMS.find((section) => section.id === "entry-fees");
+    expect(fees.body).toEqual(
+      expect.arrayContaining([
+        "A card can pay for only one entry in each ladder. Doubles partners may pay both shares of their own team's entry with the same card.",
+        "If your card has already paid for someone else's entry in the ladder, you are not charged and must pay with a different card.",
+      ]),
+    );
+  });
+
   it("numbers its sections in order", () => {
     expect(LADDER_TERMS[0].title).toBe("1. Who we are");
     LADDER_TERMS.forEach((section, index) => {
