@@ -10,6 +10,11 @@ import {
   UPSET_CP_FLOOR,
   WIN_STREAK_XP_MULTIPLIERS,
 } from "../helpers/computeGameXp";
+import {
+  LADDER_FAMILIARITY_CP_SHARES,
+  LADDER_FAMILIARITY_FULL_CP_MEETINGS,
+  formatLadderCpShare,
+} from "../helpers/ladderFamiliarity";
 import { getLadderInactivityRules } from "../helpers/ladderInactivity";
 import {
   LADDER_PLAYOFF_HOST_ARRANGE_HOURS,
@@ -53,6 +58,33 @@ const formatSteps = <T,>(
 };
 
 const plusTimes = (step: { multiplier: number }) => `+${step.multiplier}×`;
+
+const ordinal = (count: number) => {
+  const tens = count % 100;
+  const suffix =
+    tens >= 11 && tens <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[count % 10] ?? "th";
+  return `${count}${suffix}`;
+};
+
+/** The familiarity rule, from LADDER_FAMILIARITY_CP_SHARES. */
+const getFamiliarityRules = (noun: Noun): (string | string[])[] => {
+  const steps = [...LADDER_FAMILIARITY_CP_SHARES].sort((a, b) => a.meeting - b.meeting);
+  const shares = joinList(
+    steps.map((step, index) =>
+      index === steps.length - 1
+        ? `${formatLadderCpShare(step.share)} from the ${ordinal(step.meeting)} on`
+        : `${formatLadderCpShare(step.share)} for the ${ordinal(step.meeting)}`,
+    ),
+  );
+  return [
+    `Familiarity: playing the same ${noun} again and again in a season earns less CP.`,
+    [
+      `Your first ${LADDER_FAMILIARITY_FULL_CP_MEETINGS} matches against each ${noun} earn full CP.`,
+      `After that each match against them earns ${shares}.`,
+      "It covers all the CP a match wins or loses, bonuses included. Not in the playoffs.",
+    ],
+  ];
+};
 
 /** The playoff and cash places for each ladder size, from LADDER_PLAYOFF_STRUCTURE. */
 export const getLadderPlayoffPlacesTable = (): LegalTable => {
@@ -109,6 +141,7 @@ export const getLadderRules = (noun: Noun, startAtEntrants?: number): LegalSecti
         `Long distance: a win adds ${joinList([...LONG_DISTANCE_XP_MULTIPLIERS].sort((a, b) => a.miles - b.miles).map((step) => `+${step.multiplier}× when your home courts are ${step.miles} miles or more apart`))}. Not in the playoffs.`,
         `Bounty: ending another ${noun}'s run of match wins earns ${formatSteps(BOUNTY_XP, (step) => step.streak, (step) => `${step.xp} CP`, (value) => `for a run of ${value}`, (value) => `for ${value}`)}, once per match. Not in the playoffs.`,
       ],
+      ...getFamiliarityRules(noun),
       "The standings are ordered by CP, then number of wins, then points difference.",
       "You need at least one win to appear in the standings.",
     ],

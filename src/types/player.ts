@@ -50,6 +50,11 @@ export interface ScoreboardProfile {
   /** Ladder participants only: when the player joined the ladder. */
   joinedAt?: Date;
   /** Ladder participants only: the player's home court for this ladder. */
+  /**
+   * Ladder only: matches played against each opponent this season (userId in
+   * singles, teamKey in doubles), counted by countLadderMeeting.
+   */
+  opponentMeetings?: Record<string, number>;
   homeCourt?: LadderHomeCourt | null;
   homeCourtChanges?: number;
 }

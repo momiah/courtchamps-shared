@@ -107,6 +107,11 @@ export interface TeamStats {
   /** Ladder teams only: when the team joined the ladder. */
   joinedAt?: Date | string;
   /** Ladder teams only: the team's home court for this ladder. */
+  /**
+   * Ladder only: matches played against each opponent this season (userId in
+   * singles, teamKey in doubles), counted by countLadderMeeting.
+   */
+  opponentMeetings?: Record<string, number>;
   homeCourt?: LadderHomeCourt | null;
   homeCourtChanges?: number;
 }

@@ -9,6 +9,7 @@ import type {
 } from "../types";
 
 import { isLadderMatchPlayFrozen, isPlayoffLadderMatch } from "./ladderFreeze";
+import { countLadderMatchMeeting } from "./ladderFamiliarity";
 import {
   hasOpenLadderDispute,
   resolveLadderMatchOutcome,
@@ -159,6 +160,13 @@ export const planLadderGameApproval = async ({
 
   const isPlayoff = isPlayoffLadderMatch(match);
   const withBonuses = !isPlayoff;
+  const meeting = isPlayoff
+    ? { meetingNumber: null, counted: false, familiarityShare: 1 }
+    : countLadderMatchMeeting({ match, participants, ladderTeams });
+  const { familiarityShare } = meeting;
+  if (meeting.counted && meeting.meetingNumber) {
+    matchUpdate.meetingNumber = meeting.meetingNumber;
+  }
   if ((match.teams?.length ?? 0) >= 2) {
     const scored = await scoreDoublesLadderGame({
       game: updatedGame,
@@ -168,6 +176,7 @@ export const planLadderGameApproval = async ({
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
+      familiarityShare,
     });
     scoredParticipants = scored.scoringParticipants;
     scoredTeams = scored.teams;
@@ -182,6 +191,7 @@ export const planLadderGameApproval = async ({
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
+      familiarityShare,
     });
     scoredParticipants = scored.participants;
     matchCompleted = scored.matchCompleted;

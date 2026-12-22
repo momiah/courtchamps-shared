@@ -173,6 +173,11 @@ export interface LadderMatch {
   /** The bonuses this match was played for, set when it was decided. */
   matchBonuses?: LadderMatchBonusRecord;
   /**
+   * Which meeting of its two sides this season the match is, set when its
+   * first game is scored. Its games earn getLadderFamiliarityCpShare of it.
+   */
+  meetingNumber?: number;
+  /**
    * True while a no-show report against this match is pending an admin decision;
    * check-in is paused until it resolves. Cleared if the report is rejected.
    */

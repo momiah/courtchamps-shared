@@ -95,6 +95,8 @@ export interface LadderGameCp {
   demonBonus: number;
   distanceMultiplier: number;
   distanceBonus: number;
+  /** The share of the CP earned for how often the two sides have met (1 when unset). */
+  familiarityShare?: number;
   finalXp: number;
 }
 

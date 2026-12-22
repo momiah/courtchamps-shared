@@ -19,6 +19,7 @@ export const applyLadderTeamGameXp = (
   loserTeam: TeamStats,
   game: Game,
   distanceMultiplier = 0,
+  familiarityShare = 1,
 ): { winner: GameXpBreakdown; loser: GameXpBreakdown } => {
   const winnerScore = game.result?.winner.score ?? 0;
   const loserScore = game.result?.loser.score ?? 0;
@@ -33,6 +34,7 @@ export const applyLadderTeamGameXp = (
     winnerScore,
     loserScore,
     distanceMultiplier,
+    familiarityShare,
   });
   if (winner.distanceBonus > 0) {
     winnerTeam.longDistanceWin = (winnerTeam.longDistanceWin ?? 0) + 1;
@@ -44,6 +46,7 @@ export const applyLadderTeamGameXp = (
     combinedLoserXp,
     winnerScore,
     loserScore,
+    familiarityShare,
   });
 
   winnerTeam.prevGameXP = winner.finalXp;

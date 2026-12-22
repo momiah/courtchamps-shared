@@ -26,6 +26,8 @@ export interface SinglesScoreInput {
   matchWinnerSide: TeamLabel | null;
   /** Award the long-distance and bounty bonuses (off for playoff matches). */
   withBonuses?: boolean;
+  /** The share of the CP this meeting of the two players earns (getLadderFamiliarityCpShare). */
+  familiarityShare?: number;
 }
 
 export interface SinglesScoreResult {
@@ -51,16 +53,21 @@ export const scoreSinglesLadderGame = ({
   matchDecided,
   matchWinnerSide,
   withBonuses = false,
+  familiarityShare = 1,
 }: SinglesScoreInput): SinglesScoreResult => {
   const opponentOf = (p: ScoreboardProfile) =>
     participants.find((other) => other.userId !== p.userId);
   const bonusesFor = (p: ScoreboardProfile) => {
     const opponent = opponentOf(p);
-    return getLadderMatchBonuses({
+    const bonuses = getLadderMatchBonuses({
       homeCourt: p.homeCourt,
       opponentHomeCourt: opponent?.homeCourt,
       opponentMatchResultLog: opponent?.matchResultLog,
     });
+    return {
+      ...bonuses,
+      bountyXp: Math.round(bonuses.bountyXp * familiarityShare),
+    };
   };
 
   const distanceMultiplierFor = (userId: string | undefined) => {
@@ -75,6 +82,7 @@ export const scoreSinglesLadderGame = ({
     COMPETITION_TYPES.LADDER,
     {
       distanceMultiplierFor,
+      familiarityShare,
       onGameXp: (userId, breakdown, streakCount) => {
         if (!userId) return;
         gameCp[userId] = toLadderGameCp(breakdown, streakCount);

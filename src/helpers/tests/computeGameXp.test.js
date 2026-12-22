@@ -37,8 +37,18 @@ describe("computeGameXp", () => {
       demonBonus: 0,
       distanceMultiplier: 0,
       distanceBonus: 0,
+      familiarityShare: 1,
       finalXp: 20,
     });
+  });
+
+  it("scales the whole game by the familiarity share, rounded to whole CP", () => {
+    const streakWin = { ...base, streakCount: 2 };
+    expect(computeGameXp({ ...streakWin, familiarityShare: 0.75 }).finalXp).toBe(30);
+    const loss = { ...base, streakType: "L", streakCount: -1 };
+    expect(computeGameXp({ ...loss, familiarityShare: 0.75 }).finalXp).toBe(-11);
+    expect(computeGameXp({ ...base, familiarityShare: 0.1 }).finalXp).toBe(2);
+    expect(computeGameXp({ ...base, familiarityShare: 0.75 }).familiarityShare).toBe(0.75);
   });
 
   it("adds the streak multiplier times the base win on top", () => {

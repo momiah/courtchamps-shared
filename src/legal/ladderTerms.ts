@@ -130,6 +130,8 @@ export const LADDER_TERMS: LegalSection[] = numberLegalSections([
     body: [
       `Paid ladders require the stated entry fee plus a ${PLATFORM_FEE_PERCENT} platform fee, which is added on top and shown at checkout.`,
       "The full entry fee goes into the prize pool. The platform fee covers platform costs.",
+      "A card can pay for only one entry in each ladder. Doubles partners may pay both shares of their own team's entry with the same card.",
+      "If your card has already paid for someone else's entry in the ladder, you are not charged and must pay with a different card.",
     ],
   },
   {
