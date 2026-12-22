@@ -3,10 +3,10 @@
  * `termsVersion` when a user accepts them. Bump it on every wording change and
  * tag the shared commit `terms-v<version>` so each past version's text is kept.
  */
-export const TERMS_VERSION = "1.1.0";
+export const TERMS_VERSION = "1.2.0";
 
 /** ISO date (UK time) the current version takes effect. */
-export const TERMS_EFFECTIVE_DATE = "2026-12-21";
+export const TERMS_EFFECTIVE_DATE = "2026-12-22";
 
 export const formatTermsEffectiveDate = (isoDate: string = TERMS_EFFECTIVE_DATE): string => {
   const [year, month, day] = isoDate.split("-").map(Number);

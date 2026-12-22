@@ -32,6 +32,8 @@ export interface DoublesScoreInput {
   matchWinnerSide: TeamLabel | null;
   /** Award the long-distance and bounty bonuses (off for playoff matches). */
   withBonuses?: boolean;
+  /** The share of the CP this meeting of the two teams earns (getLadderFamiliarityCpShare). */
+  familiarityShare?: number;
 }
 
 export interface DoublesScoreResult {
@@ -63,6 +65,7 @@ export const scoreDoublesLadderGame = async ({
   matchDecided,
   matchWinnerSide,
   withBonuses = false,
+  familiarityShare = 1,
 }: DoublesScoreInput): Promise<DoublesScoreResult> => {
   const participantById = new Map(participants.map((p) => [p.userId, p]));
   const scoringParticipants = users
@@ -79,6 +82,7 @@ export const scoreDoublesLadderGame = async ({
 
   calculatePlayerPerformance(game, scoringParticipants, users, undefined, {
     distanceMultiplierFor: () => distanceMultiplier,
+    familiarityShare,
   });
 
   const [winnerTeam, loserTeam] = await calculateTeamPerformance({
@@ -90,6 +94,7 @@ export const scoreDoublesLadderGame = async ({
     loserTeam,
     game,
     distanceMultiplier,
+    familiarityShare,
   );
   const gameCp: Record<string, LadderGameCp> = {};
   if (winnerTeam.teamKey) {
@@ -121,11 +126,13 @@ export const scoreDoublesLadderGame = async ({
               const opponent = sides.find((other) => other !== team);
               return [
                 team.teamKey as string,
-                getLadderMatchBonuses({
-                  homeCourt: team.homeCourt,
-                  opponentHomeCourt: opponent?.homeCourt,
-                  opponentMatchResultLog: opponent?.matchResultLog,
-                }).bountyXp,
+                Math.round(
+                  getLadderMatchBonuses({
+                    homeCourt: team.homeCourt,
+                    opponentHomeCourt: opponent?.homeCourt,
+                    opponentMatchResultLog: opponent?.matchResultLog,
+                  }).bountyXp * familiarityShare,
+                ),
               ];
             }),
         ),
@@ -138,11 +145,12 @@ export const scoreDoublesLadderGame = async ({
       const matchLoser = [winnerTeam, loserTeam].find(
         (team) => team.teamKey !== matchWinnerKey,
       );
-      const { bountyXp } = getLadderMatchBonuses({
+      const { bountyXp: fullBountyXp } = getLadderMatchBonuses({
         homeCourt: matchWinner?.homeCourt,
         opponentHomeCourt: matchLoser?.homeCourt,
         opponentMatchResultLog: matchLoser?.matchResultLog,
       });
+      const bountyXp = Math.round(fullBountyXp * familiarityShare);
       if (matchWinner && bountyXp > 0) {
         matchWinner.XP = roundLadderCp((matchWinner.XP ?? 0) + bountyXp);
         matchWinner.prevGameXP = (matchWinner.prevGameXP ?? 0) + bountyXp;

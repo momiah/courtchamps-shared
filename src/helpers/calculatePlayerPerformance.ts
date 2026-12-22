@@ -17,6 +17,8 @@ import type { GameXpBreakdown } from "./computeGameXp";
 export interface PlayerPerformanceOptions {
   /** Ladder only: a winner's long-distance multiplier, by userId. */
   distanceMultiplierFor?: (userId: string | undefined) => number;
+  /** Ladder only: the share of the CP this meeting of the two sides earns. */
+  familiarityShare?: number;
   /** Called with each player's scored breakdown and run after this game. */
   onGameXp?: (
     userId: string | undefined,
@@ -179,6 +181,7 @@ export const calculatePlayerPerformance = (
       winnerScore,
       loserScore,
       distanceMultiplier: options.distanceMultiplierFor?.(player.userId) ?? 0,
+      familiarityShare: options.familiarityShare,
     });
     const { finalXp, distanceBonus } = breakdown;
     options.onGameXp?.(player.userId, breakdown, streakCount);

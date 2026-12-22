@@ -21,6 +21,7 @@ import {
   hasOpenLadderDispute,
 } from "./ladderMatchResult";
 import { isPlayoffLadderMatch } from "./ladderFreeze";
+import { countLadderMatchMeeting } from "./ladderFamiliarity";
 import { scoreDoublesLadderGame } from "./scoreDoublesLadderGame";
 import { scoreSinglesLadderGame } from "./scoreSinglesLadderGame";
 
@@ -146,6 +147,11 @@ export const planDisputeResolution = async ({
   let teams: TeamStats[] = [];
   let matchBonuses: LadderMatch["matchBonuses"];
   let gameCp: Game["cpBreakdown"];
+  const meeting =
+    withBonuses && resolution !== DISPUTE_RESOLUTION.DISCARDED
+      ? countLadderMatchMeeting({ match, participants, ladderTeams })
+      : { meetingNumber: null, counted: false, familiarityShare: 1 };
+  const { familiarityShare } = meeting;
   if (resolution === DISPUTE_RESOLUTION.DISCARDED) {
     scoredParticipants = [];
   } else if (isDoublesDispute(dispute, match)) {
@@ -157,6 +163,7 @@ export const planDisputeResolution = async ({
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
+      familiarityShare,
     });
     scoredParticipants = scored.scoringParticipants;
     teams = scored.teams;
@@ -170,6 +177,7 @@ export const planDisputeResolution = async ({
       matchDecided,
       matchWinnerSide: outcome.winnerTeam,
       withBonuses,
+      familiarityShare,
     });
     matchBonuses = scored.matchBonuses;
     gameCp = scored.gameCp;
@@ -183,6 +191,9 @@ export const planDisputeResolution = async ({
     games: nextGames,
     lastUpdated: now,
   };
+  if (meeting.counted && meeting.meetingNumber) {
+    matchUpdate.meetingNumber = meeting.meetingNumber;
+  }
   if (matchDecided) {
     matchUpdate.matchStatus = LADDER_MATCH_STATUS.COMPLETED;
     matchUpdate.completedAt = now;

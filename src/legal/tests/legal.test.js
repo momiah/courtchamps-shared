@@ -67,6 +67,10 @@ describe("ladder rules", () => {
     expect(standings).toContain("by 10 or more points adds +2×");
     expect(standings).toContain("+2× when your home courts are 15 miles or more apart");
     expect(standings).toContain("50 CP for a run of 3, 80 CP for 5, 110 CP for 7 and 140 CP for 9 or more");
+    expect(standings).toContain("Your first 3 matches against each player earn full CP.");
+    expect(standings).toContain(
+      "After that each match against them earns 75% for the 4th, 50% for the 5th, 25% for the 6th and 10% from the 7th on.",
+    );
   });
 
   it("gives a fill-up ladder's start target instead of a start date", () => {
@@ -175,6 +179,6 @@ describe("disclaimers", () => {
   });
 
   it("states the version and effective date", () => {
-    expect(TERMS_VERSION_LINE).toBe("Version 1.1.0, effective 21 December 2026");
+    expect(TERMS_VERSION_LINE).toBe("Version 1.2.0, effective 22 December 2026");
   });
 });

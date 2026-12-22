@@ -20,6 +20,9 @@ export const toLadderGameCp = (
   demonBonus: roundLadderCp(breakdown.demonBonus),
   distanceMultiplier: breakdown.distanceMultiplier,
   distanceBonus: roundLadderCp(breakdown.distanceBonus),
+  ...(breakdown.familiarityShare !== 1
+    ? { familiarityShare: breakdown.familiarityShare }
+    : {}),
   finalXp: roundLadderCp(breakdown.finalXp),
 });
 
@@ -29,7 +32,8 @@ export type LadderGameCpLineKey =
   | "streak"
   | "upset"
   | "assassin"
-  | "longDistance";
+  | "longDistance"
+  | "familiarity";
 
 export interface LadderGameCpLine {
   key: LadderGameCpLineKey;
@@ -38,12 +42,15 @@ export interface LadderGameCpLine {
   multiplier?: number;
   /** The run length behind a streak line. */
   streak?: number;
+  /** The share of the CP a familiarity line leaves, e.g. 0.75. */
+  share?: number;
 }
 
 /**
  * How a side's game CP adds up, in display order: the base win or loss, then
- * each bonus with its multiplier (each adds multiplier × base). Bonuses worth
- * 0 CP are left out, and the values always sum to `cp.finalXp`.
+ * each bonus with its multiplier (each adds multiplier × base), then what
+ * familiarity takes off for meeting the same opponent again. Lines worth 0 CP
+ * are left out, and the values always sum to `cp.finalXp`.
  */
 export const getLadderGameCpLines = (cp: LadderGameCp): LadderGameCpLine[] => {
   const won = cp.baseXp > 0;
@@ -74,6 +81,13 @@ export const getLadderGameCpLines = (cp: LadderGameCp): LadderGameCpLine[] => {
       value: cp.distanceBonus,
       multiplier: cp.distanceMultiplier,
     });
+  }
+  if (cp.familiarityShare !== undefined && cp.familiarityShare !== 1) {
+    const beforeFamiliarity = lines.reduce((sum, line) => sum + line.value, 0);
+    const value = roundLadderCp(cp.finalXp - beforeFamiliarity);
+    if (value !== 0) {
+      lines.push({ key: "familiarity", value, share: cp.familiarityShare });
+    }
   }
   return lines;
 };

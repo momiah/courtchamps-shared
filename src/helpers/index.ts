@@ -224,6 +224,17 @@ export type {
   LadderGameCpLineKey,
 } from "./ladderCp";
 export {
+  LADDER_FAMILIARITY_CP_SHARES,
+  LADDER_FAMILIARITY_FULL_CP_MEETINGS,
+  getLadderFamiliarityCpShare,
+  getLadderMeetingCount,
+  getNextLadderMeetingCpShare,
+  formatLadderCpShare,
+  countLadderMeeting,
+  countLadderMatchMeeting,
+} from "./ladderFamiliarity";
+export type { LadderOpponentMeetings } from "./ladderFamiliarity";
+export {
   LADDER_FROZEN_MESSAGE,
   isLadderMatchPlayFrozen,
   isPlayoffLadderMatch,

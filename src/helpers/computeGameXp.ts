@@ -14,6 +14,11 @@ export interface ComputeGameXpParams {
    * {@link getLongDistanceXpMultiplier}). Ignored on a loss; defaults to ×0.
    */
   distanceMultiplier?: number;
+  /**
+   * Ladder only: the share of the game's CP this meeting of the two sides is
+   * worth (see {@link getLadderFamiliarityCpShare}). Defaults to 1, full CP.
+   */
+  familiarityShare?: number;
 }
 
 /**
@@ -34,7 +39,9 @@ export interface GameXpBreakdown {
   distanceMultiplier: number;
   /** `baseXp × distanceMultiplier`, wins only. */
   distanceBonus: number;
-  /** The sum of the base and every bonus: the game's CP change. */
+  /** The share of the CP this game is worth for how often the two sides have met. */
+  familiarityShare: number;
+  /** The sum of the base and every bonus, times the familiarity share and rounded: the game's CP change. */
   finalXp: number;
 }
 
@@ -166,6 +173,7 @@ export const computeGameXp = ({
   winnerScore,
   loserScore,
   distanceMultiplier = 0,
+  familiarityShare = 1,
 }: ComputeGameXpParams): GameXpBreakdown => {
   const won = streakType === "W";
   const baseXp = won ? GAME_XP_BASE.WIN : GAME_XP_BASE.LOSS;
@@ -199,6 +207,10 @@ export const computeGameXp = ({
     demonBonus,
     distanceMultiplier: appliedDistance,
     distanceBonus,
-    finalXp: baseXp + streakBonus + rankXp + demonBonus + distanceBonus,
+    familiarityShare,
+    finalXp: Math.round(
+      (baseXp + streakBonus + rankXp + demonBonus + distanceBonus) *
+        familiarityShare,
+    ),
   };
 };
