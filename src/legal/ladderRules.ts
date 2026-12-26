@@ -177,6 +177,12 @@ export const getLadderRules = (noun: Noun, startAtEntrants?: number): LegalSecti
     title: "Check-in & no-shows",
     body: [
       "Check in at the court for every match. The games unlock once every player has checked in.",
+      "Bring your own phone, charged, with the app signed in:",
+      [
+        "On a paid ladder, every player checks in on their own phone. You cannot use your partner's or opponent's phone to check in on paid ladders.",
+        "On a free ladder, partners may check in on one phone, but never on the same phone as an opponent.",
+      ],
+      "If you can't check in (QR or code), the match can't be played: ask your opponent to reschedule.",
       "If your opponent hasn't checked in within 30 minutes of the start time, you can report a no-show from the check-in screen:",
       [
         "We confirm you're at the court when you report it.",

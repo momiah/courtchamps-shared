@@ -24,6 +24,7 @@ import { isPlayoffLadderMatch } from "./ladderFreeze";
 import { countLadderMatchMeeting } from "./ladderFamiliarity";
 import { scoreDoublesLadderGame } from "./scoreDoublesLadderGame";
 import { scoreSinglesLadderGame } from "./scoreSinglesLadderGame";
+import { pruneUndefinedFields } from "./reportedGame";
 
 const RESOLUTION_EVENT: Record<DisputeResolution, DisputeEventType> = {
   upheld: DISPUTE_EVENT_TYPE.RESOLVED,
@@ -37,17 +38,12 @@ export const DISCARDED_GAME_STATUS = "discarded" as const;
 
 export class DisputeResolutionError extends Error {}
 
-const pruneUndefined = <T extends object>(value: T): T =>
-  Object.fromEntries(
-    Object.entries(value).filter(([, v]) => v !== undefined),
-  ) as T;
-
 /** The approved game a resolution writes to the match. */
 export const getDisputeFinalGame = (
   dispute: Pick<Dispute, "originalGame" | "disputedGame">,
   resolution: DisputeResolution,
 ): Game =>
-  pruneUndefined<Game>({
+  pruneUndefinedFields<Game>({
     ...(resolution === DISPUTE_RESOLUTION.UPHELD
       ? dispute.disputedGame
       : dispute.originalGame),
@@ -200,7 +196,7 @@ export const planDisputeResolution = async ({
     if (matchBonuses) matchUpdate.matchBonuses = matchBonuses;
   }
 
-  const event = pruneUndefined<DisputeEvent>({
+  const event = pruneUndefinedFields<DisputeEvent>({
     type: RESOLUTION_EVENT[resolution],
     stage: DISPUTE_STAGE.RESOLVED,
     note: note?.trim() || undefined,

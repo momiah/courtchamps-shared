@@ -24,6 +24,9 @@ export interface LadderCheckInPayload {
   reference: string;
   /** The participant displaying this QR (the person a scanner checks in with). */
   userId: string;
+  /** The server-signed token's window and signature, proving the QR is fresh. */
+  window?: number;
+  signature?: string;
 }
 
 /**
@@ -35,10 +38,12 @@ export interface LadderCheckInPayload {
 export const buildLadderCheckInPayload = (
   match: Pick<LadderMatch, "ladderMatchId">,
   userId: string,
+  token?: { window: number; signature: string } | null,
 ): LadderCheckInPayload => ({
   ladderMatchId: match.ladderMatchId,
   reference: getLadderMatchReference(match.ladderMatchId),
   userId,
+  ...(token ? { window: token.window, signature: token.signature } : {}),
 });
 
 /**
@@ -57,10 +62,15 @@ export const parseLadderCheckInPayload = (
       typeof parsed.reference === "string" &&
       typeof parsed.userId === "string"
     ) {
+      const token =
+        typeof parsed.window === "number" && typeof parsed.signature === "string"
+          ? { window: parsed.window, signature: parsed.signature }
+          : {};
       return {
         ladderMatchId: parsed.ladderMatchId,
         reference: parsed.reference,
         userId: parsed.userId,
+        ...token,
       };
     }
   } catch {
