@@ -189,6 +189,6 @@ describe("disclaimers", () => {
   });
 
   it("states the version and effective date", () => {
-    expect(TERMS_VERSION_LINE).toBe("Version 1.2.0, effective 22 December 2026");
+    expect(TERMS_VERSION_LINE).toBe("Version 1.3.0, effective 26 December 2026");
   });
 });
